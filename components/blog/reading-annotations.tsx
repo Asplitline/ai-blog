@@ -93,23 +93,45 @@ export function ReadingAnnotations({ slug, title, children }: {
     window.getSelection()?.removeAllRanges();
   }, []);
 
+  const openSelection = useCallback(() => {
+    if (!ready || editor || panel) return false;
+    if (document.querySelector('[role="dialog"][aria-modal="true"], #article-navigation-panel')) return false;
+    const selection = window.getSelection();
+    const element = root.current;
+    if (!element || !selection || selection.isCollapsed || !selection.rangeCount) return false;
+    const range = selection.getRangeAt(0);
+    const anchor = capture(element, range);
+    if (!anchor) return false;
+    const rect = range.getBoundingClientRect();
+    if (!rect.width && !rect.height) return false;
+    draftRange.current = range.cloneRange();
+    setHover(null);
+    setEditor({ anchor, content: '', x: rect.left + rect.width / 2, y: rect.bottom });
+    return true;
+  }, [ready, editor, panel]);
+
+  useEffect(() => {
+    if (!ready || editor || panel) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing) return;
+      if (event.key.toLowerCase() !== 'h' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="dialog"]')) return;
+      if (openSelection()) event.preventDefault();
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [ready, editor, panel, openSelection]);
+
+  // Touch-first devices retain automatic selection capture; desktop readers
+  // explicitly open the editor with H or the toolbar button.
   useEffect(() => {
     if (!ready || editor || panel) return;
     let timer: ReturnType<typeof setTimeout>;
     let pointerDown = false;
     function inspect() {
-      if (pointerDown) return;
-      const selection = window.getSelection();
-      const element = root.current;
-      if (!element || !selection || selection.isCollapsed || !selection.rangeCount) return;
-      const range = selection.getRangeAt(0);
-      const anchor = capture(element, range);
-      if (!anchor) return;
-      const rect = range.getBoundingClientRect();
-      if (!rect.width && !rect.height) return;
-      draftRange.current = range.cloneRange();
-      setHover(null);
-      setEditor({ anchor, content: '', x: rect.left + rect.width / 2, y: rect.bottom });
+      if (pointerDown || !window.matchMedia('(pointer: coarse)').matches) return;
+      openSelection();
     }
     function schedule() {
       clearTimeout(timer);
@@ -128,7 +150,7 @@ export function ReadingAnnotations({ slug, title, children }: {
       document.removeEventListener('pointerup', endPointer);
       document.removeEventListener('pointercancel', endPointer);
     };
-  }, [ready, editor, panel]);
+  }, [ready, editor, panel, openSelection]);
 
   // Keep the selected source visibly highlighted even after textarea focus.
   useLayoutEffect(() => {
@@ -302,7 +324,12 @@ export function ReadingAnnotations({ slug, title, children }: {
 
   return (
     <div className="reading-annotations">
-      <div className="annotation-toolbar">
+      <div className="annotation-toolbar gap-2">
+        <button type="button" className="annotation-button" aria-keyshortcuts="H" title="选中文字后按 H 添加批注" disabled={!ready || editing || panel}
+          onMouseDown={event => { if (window.getSelection()?.toString()) event.preventDefault(); }}
+          onClick={openSelection}>
+          划线 <kbd className="reading-key">H</kbd>
+        </button>
         <button type="button" aria-expanded={panel} onClick={() => { if (editor) dismiss(); setHover(null); setPanel(!panel); }} className="annotation-button">
           <span aria-hidden="true">✎</span> 批注 <span className="annotation-count">{current.length}</span>{missing.length > 0 && <span className="annotation-dot" title="存在未定位批注" />}
         </button>
@@ -339,7 +366,7 @@ export function ReadingAnnotations({ slug, title, children }: {
           </div>
           {missing.length > 0 && <p className="annotation-warning">{missing.length} 条批注的原文已变化，记录仍然保留。</p>}
           <div className="annotation-list">
-            {!current.length && <p className="annotation-empty">选中文章中的文字，即可添加批注。记录仅保存在当前浏览器。</p>}
+            {!current.length && <p className="annotation-empty">选中文章中的文字后按 H 或点击划线；触屏设备长按选字即可添加批注。记录仅保存在当前浏览器。</p>}
             {current.map(note => (
               <div key={note.id} className="annotation-item" data-active={activeId === note.id}>
                 <button type="button" className="annotation-quote" disabled={missing.includes(note.id)} title="定位原文" onClick={() => goTo(note)}>{note.quote}</button>
