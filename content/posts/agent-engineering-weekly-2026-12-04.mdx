@@ -1,0 +1,126 @@
+---
+title: "Agent Engineering 学习周报 #11：可验证的设计技能、研究流水线与发布门禁"
+description: "2026-11-27 至 2026-12-04：diagram-design、last30days-skill、app-store-compliance 的工程更新与可验证 Skill 实践。"
+date: "2026-12-04"
+category: "AI Engineering"
+tags:
+  - AI Agent
+  - GitHub Trending
+  - Skills
+  - Harness
+  - Context Engineering
+  - Evaluation
+  - Developer Tooling
+  - Weekly Review
+draft: false
+---
+
+> 统计周期：2026-11-27 至 2026-12-04，Asia/Shanghai。实际取证截至 12/04 08:05，GitHub committer 时间转换为北京时间；周五余下时间留待下期。日榜读取成功，周榜访问失败，缺少完整七日排名。以下项目均为已有仓库的更新或深入学习，评分为学习价值判断。
+
+## 本周主线
+
+将 Skill 从提示词集合升级为可验证的交付契约：设计输出有结构检查，研究结果有时间和来源证据，发布操作有确定性门禁。三个案例分别对应生成、检索和执行前检查，适合接入上期 Agent Tool Workbench。
+
+## 一、本周重要更新：Skills / Design Engineering
+
+### [diagram-design](https://github.com/cathrynlavery/diagram-design) — 9.3/10，难度中，P0
+
+上期仅列为候选，本期深入学习。项目将图表类型、品牌规范、模板、脚本和导出能力封装为跨 Coding Agent 的 Skill，生成独立 HTML + SVG 文件。README 描述了品牌配置、图表选择和导出工作流。
+
+**本周证据（北京时间 12/02）：**
+
+- [07:45：增加从 Skill 起草和提交问题报告、功能请求的能力](https://github.com/cathrynlavery/diagram-design/commit/7254ebf1a672ecbca6cc885fc3052077af7ad081)。
+- [06:39：增加 procedure chart 类型](https://github.com/cathrynlavery/diagram-design/commit/1b159b9aad346bacc148824e1e51695f1ad2074b)。
+- [05:43：修正 arc diagram 对 HTML 属性的解析](https://github.com/cathrynlavery/diagram-design/commit/f4fa9f0c2a9e97f1539ef9ec1af356f4f7c6deff)。
+- [05:16：运动验证时先屏蔽 CSS 注释和声明字符串](https://github.com/cathrynlavery/diagram-design/commit/a138c4558d80b90fc84d8107d372e76c2764a61d)。
+- [07:45：插件 manifest 更新至 2.6.192](https://github.com/cathrynlavery/diagram-design/commit/8a6398c954b61fd98e0a7cfbd4f384ec10e1b7d6)。Release API 返回空列表，版本提交与正式 Release 分开记录。
+
+**精读入口：** [README](https://github.com/cathrynlavery/diagram-design/blob/main/README.md)、[Skill 目录](https://github.com/cathrynlavery/diagram-design/tree/main/skills/diagram-design)、[Gallery](https://cathrynlavery.github.io/diagram-design/)。
+
+**工程分析：** 将图表选择交给模型，模板和品牌 token 约束视觉，验证脚本检查可确定的结构问题。HTML 解析边界与 CSS 注释处理说明验证器自身也需要回归测试。新增外部反馈能力需要明确写操作授权，安装前审阅脚本及网络行为。
+
+**实践：** 使用同一架构描述生成两版图，一版自由生成，一版带品牌规范及模板。检查文字溢出、连线遮挡、移动端可读性和静态导出，人工评审语义正确性。关联上期 Stitch Skills 的 DESIGN.md 与博客架构图需求。
+
+## 二、本周重要更新：Context / Research Runtime
+
+### [last30days-skill](https://github.com/mvanhorn/last30days-skill) — 9.2/10，难度中高，P0
+
+上期候选。README 描述多来源并行研究、按时间和互动信号排序、由 Agent 综合结果的 v4 流水线。来源包括 GitHub、HN、Reddit 等，部分平台需要额外授权。互动热度适合作为发现线索，事实可靠性仍需独立核验。
+
+**本周证据：**
+
+- [11/28 15:33：v4.8.1](https://github.com/mvanhorn/last30days-skill/releases/tag/v4.8.1)；[12/02 23:27：v4.9.0](https://github.com/mvanhorn/last30days-skill/releases/tag/v4.9.0)。
+- [12/03 05:27：过滤不可用来源后限制外部计划规模](https://github.com/mvanhorn/last30days-skill/commit/8dd06ed6655406b78b5475a9047e28ed6dca519c)。
+- [12/03 05:27：逐个评估候选日期](https://github.com/mvanhorn/last30days-skill/commit/3a90fcb775ebbf5c3e4ba96d4b79ae33bd8bd638)；[分页未完成时报告 partial](https://github.com/mvanhorn/last30days-skill/commit/70fbf5ae4384a5357b6020ef981bb65ad5ba7fb4)。
+- [12/03 05:28：拒绝不合理的回溯窗口](https://github.com/mvanhorn/last30days-skill/commit/81e067b0b46027f240cebc00bf99137b93b7e1bc)。
+- [12/03 06:17：处理 skills.sh 审计标记](https://github.com/mvanhorn/last30days-skill/commit/19395551eaa1cfa88326e7275dd344c97a08815d)。此提交晚于 v4.9.0 发布时间，不能据此确认已包含于该版本。
+
+**精读入口：** [README](https://github.com/mvanhorn/last30days-skill/blob/main/README.md)、[SKILL.md](https://github.com/mvanhorn/last30days-skill/blob/main/skills/last30days/SKILL.md)。
+
+**工程分析：** 研究 Agent 需要区分来源不可用、部分成功、完整成功；时间过滤应逐条执行，避免把旧事件当新事件。建议把来源健康度、检索覆盖范围、证据时间和综合结论独立存储。审计修复提交不能证明整个 Skill 安全。
+
+**实践：** 为自己的学习周报实现三来源适配器（GitHub、HN、公开文档），设置统一时间窗口、去重、来源失败标记和原文链接。模拟分页失败与来源缺失，验证报告仍能产出且明确缺口。关联上期 Firecrawl 的状态管理和 Context Pipeline。
+
+## 三、本周重要更新：Evaluation / Developer Tooling
+
+### [app-store-compliance](https://github.com/mjmirza/app-store-compliance) — 9.0/10，难度低中，P0
+
+本期首次重点介绍。项目将应用商店审核经验、规则文档、提交前扫描和 Coding Agent 集成组合起来。扫描结果包含文件位置和修复提示，并区分阻塞、通过当前扫描、规则过期及未检查等状态。适合研究发布门禁，也适用于移动端开发。
+
+**本周证据：**
+
+- [11/30 19:12：v2.5.5](https://github.com/mjmirza/app-store-compliance/releases/tag/v2.5.5)、[12/01 20:39：v2.5.6](https://github.com/mjmirza/app-store-compliance/releases/tag/v2.5.6)、[12/04 01:44：v2.5.7](https://github.com/mjmirza/app-store-compliance/releases/tag/v2.5.7)。
+- [12/02 04:50：更新监管与平台日期资料](https://github.com/mjmirza/app-store-compliance/commit/efec0b149101e0e630a5162eedb2133e78423b46)。具体法律义务应以官方原文为准。
+- [12/03 20:13：临时缓冲区改用 TMPDIR 模板](https://github.com/mjmirza/app-store-compliance/commit/da5afb846c3d90004538d5082b76ef856ffc0a5b)。
+- [12/03 22:38：插件目录构建适配 500 KiB 文本限制](https://github.com/mjmirza/app-store-compliance/commit/bc4846148a1f4559605b5ab39e71d1e73dc277dc)。
+
+**精读入口：** [README](https://github.com/mjmirza/app-store-compliance/blob/main/README.md)、[扫描脚本](https://github.com/mjmirza/app-store-compliance/blob/main/agent-os/hooks/app-store-compliance-guard.sh)、[扫描能力边界](https://github.com/mjmirza/app-store-compliance/blob/main/docs/WHAT-THE-SCAN-PROVES.md)。
+
+**工程分析：** 规则知识与确定性扫描组合，能将可自动检查的风险提前暴露；账号、实际运行行为和人工审核仍需独立确认。README 说明某些未检查情形在 hook 模式下允许命令继续，生产门禁需要明确选择 fail-open 或 fail-closed。项目采用 ORA 2.3 许可，复用前应核查条款。
+
+**实践：** 为 Next.js 项目写一个发布前 guard：检查必需环境变量名称、构建结果、测试结果和人工审核状态。仅在测试仓库运行，禁止自动部署。为规则记录版本、来源、严重程度和证据位置。关联 DeepSeek Superagent 的 Mandate、上期 OpenSRE 的 CI 修复和 SkillEvaluator 的质量评估。
+
+## 四、持续学习与前期延续
+
+| 项目 | 分类 | 本期定位 |
+| --- | --- | --- |
+| [CLI-Anything](https://github.com/HKUDS/CLI-Anything) | Developer Tooling | 日榜出现；窗口查询返回零条默认分支提交。继续研究 CLI 契约，9.0/10 |
+| [superpowers](https://github.com/obra/superpowers) | Harness | 日榜出现；窗口查询返回零条默认分支提交。继续研究规划、测试与验证，9.0/10 |
+| [Cursor Plugins](https://github.com/cursor/plugins) | Skills | 上期重点，本期日榜出现，未逐项核实新变化 |
+| [OpenSRE](https://github.com/Tracer-Cloud/opensre) | Runtime | 上期重点，本期日榜出现，延续故障修复实验 |
+| [Firecrawl](https://github.com/firecrawl/firecrawl) | Context | 上期重点，本期日榜出现，延续来源追溯 |
+| [Stitch Skills](https://github.com/google-labs-code/stitch-skills) | Design | 上期重点，本期日榜出现，与 diagram-design 组合实践 |
+
+Gateway、Local Inference、Sandbox、Memory 本期缺少足够深入核验的专题，暂不扩充。日榜热度只用于发现候选。
+
+## 五、实践：可验证 Skill Workbench
+
+延续 [上期周报](https://github.com/Asplitline/ai-blog/blob/main/content/posts/agent-engineering-weekly-2026-11-27.mdx) 的 Tool Workbench，将 Skill 执行结果统一为结构化证据。以下为教学设计，非上述仓库原始接口。
+
+```ts
+type SkillResult = {
+  runId: string;
+  skillVersion: string;
+  status: "passed" | "blocked" | "partial" | "unchecked";
+  evidence: Array<{ uri: string; observedAt: string }>;
+  checks: Array<{ ruleId: string; passed: boolean; detail: string }>;
+};
+```
+
+研究 Skill 输出来源和覆盖范围；设计 Skill 输出 HTML/SVG 与验证结果；发布 Skill 输出门禁结论。Runtime 负责状态与重试，服务端负责权限校验，React 面板优先显示需要人工处理的事项。参考 [DeepSeek Superagent 解读](https://github.com/Asplitline/ai-blog/blob/main/content/posts/deepseek-dsh-superagent-architecture-analysis.mdx)。
+
+## 六、周末与下周安排
+
+| 时间 | 任务 | 验收 |
+| --- | --- | --- |
+| 12/05 周六上午 90 分钟 | diagram-design 模板与验证提交 | 两版架构图、视觉检查表 |
+| 周六下午 90 分钟 | 研究 Skill 的日期过滤、partial 与来源计划 | 三来源研究 Demo |
+| 12/06 周日上午 90 分钟 | 阅读 app-store-compliance guard 与能力边界 | 发布门禁规则表、失败测试 |
+| 周日下午 90 分钟 | 将三个 Skill 的结果接入 Workbench | 统一证据卡、人工审核入口 |
+| 12/07–12/11 | 每天 30–45 分钟补齐测试和文档 | 固定测试集、版本记录、人工审核 PR |
+
+下周测试至少覆盖：来源不可用、旧日期混入、HTML 溢出、规则过期、门禁未检查、重复执行。每个案例记录输入、预期、实际、证据及是否需要人工介入。
+
+## 七、核验范围
+
+[GitHub Trending 日榜](https://github.com/trending) 已读取；[周榜](https://github.com/trending?since=weekly) 访问失败。重点项目读取 README、窗口内最近八条提交及最近三条 Release（若存在），并对 CLI-Anything、superpowers 查询窗口提交。查询范围有限，未覆盖所有分支、历史日榜和全部提交。未执行项目安装、源码测试或性能基准。工程收益和评分为学习判断，需通过上述实验验证。
