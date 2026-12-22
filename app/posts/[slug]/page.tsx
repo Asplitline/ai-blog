@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   DocsBody,
@@ -11,7 +12,7 @@ import { ArticleNavigation } from '@/components/blog/article-navigation';
 import { ReadingAnnotations } from '@/components/blog/reading-annotations';
 import { ZenReadingToggle } from '@/components/blog/zen-reading-toggle';
 import { getMDXComponents } from '@/components/mdx';
-import { getPublishedPosts } from '@/lib/posts';
+import { getNshLessons, getPublishedPosts } from '@/lib/posts';
 import { blog } from '@/lib/source';
 
 export async function generateMetadata({
@@ -46,6 +47,10 @@ export default async function PostPage({
 
   if (!page || page.data.draft) notFound();
 
+  const lessons = page.data.category === 'NSH' ? getNshLessons() : [];
+  const index = lessons.findIndex((lesson) => lesson.url === page.url);
+  const previous = lessons[index - 1];
+  const next = lessons[index + 1];
   const MDX = page.data.body;
   const posts = getPublishedPosts().map((post) => ({
     title: post.data.title,
@@ -77,6 +82,13 @@ export default async function PostPage({
             <MDX components={getMDXComponents()} />
           </DocsBody>
         </ReadingAnnotations>
+        {index >= 0 && (
+          <nav aria-label="NSH 专题" className="mt-8 flex flex-wrap justify-between gap-4 border-t pt-5 text-sm">
+            {previous && <Link href={previous.url}>← 上一讲</Link>}
+            <Link href="/categories/nsh">专题目录 · {index + 1}/{lessons.length}</Link>
+            {next && <Link href={next.url}>下一讲 →</Link>}
+          </nav>
+        )}
       </div>
     </DocsPage>
   );

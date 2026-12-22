@@ -1,0 +1,46 @@
+---
+title: "NSH 03 · 为什么价格停在 100.00？"
+description: "故意把计算值换成快照，用一次失败的测试定位依赖丢失的位置。"
+date: "2026-12-22"
+category: "NSH"
+tags: [Signals, TSX]
+draft: false
+---
+
+在 React 中，组件重新执行时，函数体里的局部变量可以再次求值。在 NSH 中，常规信号更新会重新运行订阅它的计算。把格式化代码放在哪儿，决定了下一笔到达后还能否得到新价格。
+
+## 让故障稳定出现
+
+回到上一讲的 `App.tsx`，同时改动两处。保留原来的点击处理函数和测试。
+
+```diff
+- const price = computed(() => (cents() / 100).toFixed(2));
++ const price = (cents() / 100).toFixed(2);
+- <Text style={{ fontSize: 32 }}>{price()}</Text>
++ <Text style={{ fontSize: 32 }}>{price}</Text>
+```
+
+运行 `nsh test App.test.tsx --trace`。本次无头实验在等待 100.25 时超时，5 秒后屏幕文字仍为：
+
+```text
+["DEMO", "100.00", "下一笔", "加入自选"]
+```
+
+测试证明显示停在了旧值。要进一步区分「写入失败」和「显示拿到了快照」，在同一个容器里加一行 `<Text>{cents()}</Text>`。预期点一次后，调试行显示 10025，上方价格仍是 100.00。这个探针直接读取信号，绕开了格式化逻辑。
+
+## 把依赖画在纸上
+
+| 读取点 | 读到了什么 | 下一笔到达后的结果 |
+| --- | --- | --- |
+| 初始化时的局部字符串 | 当时的 100.00 | 变量继续保存原字符串 |
+| 计算函数中的 cents() | 受追踪的分值 | 重新求值，得到 100.25 |
+| 文本表达式中的 price() | 受追踪的计算值 | 更新显示文字 |
+| 自选按钮里的 saved() | 布尔信号 | 这笔报价没有改动它 |
+
+恢复 `computed` 和 `price()`，删除探针，再跑一次测试。只有一个使用点时，也可以把表达式直接写进 JSX 的动态位置。多个位置共享格式化结果时，命名计算值更便于追踪和复用。
+
+## 把练习扩展到涨跌额
+
+在 `App` 内加入 `const delta = computed(() => cents() - 10000)`，另起一行展示 `{delta()}`，单位为分。两次加价后应显示 50。现在同一个信号被两个显示位置依赖，下一讲的 trace 会有什么变化？
+
+对照 [响应式指南](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/reactivity.md) 和 [QuickJS 绑定](https://github.com/longbridge/nsh/blob/v0.10.1/crates/nsh-js/src/reactive.rs)。后者开头解释了 Rust 如何管理依赖关系，以及用户闭包在哪一层执行。

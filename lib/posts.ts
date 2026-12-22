@@ -61,6 +61,10 @@ export function getPostsByCategory(slug: string): BlogPage[] {
   );
 }
 
+export function getNshLessons() {
+  return getPostsByCategory('nsh').sort((a, b) => a.url.localeCompare(b.url));
+}
+
 export function getPostsByTag(slug: string): BlogPage[] {
   return getPublishedPosts().filter((page) =>
     page.data.tags.some((tag) => toTaxonomySlug(tag) === slug),

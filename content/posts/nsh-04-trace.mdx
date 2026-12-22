@@ -1,0 +1,44 @@
+---
+title: "NSH 04 · 从一条 Text 更新追到 macOS"
+description: "对比两份真实 trace，沿着信号、挂载指令和平台视图三层读 Rust 源码。"
+date: "2026-12-22"
+category: "NSH"
+tags: [Rust, 源码阅读]
+draft: false
+---
+
+运行 `nsh test App.test.tsx --trace`，先跳过首屏，搜索 `press(下一笔)`。首屏要建立整棵初始视图树，点击后才看得清这次操作带来的增量。
+
+## 一份输入，两种视图
+
+下表摘自 v0.10.1 在 Linux 上的无头测试。两次使用同一份测试脚本，第二次在 DEMO 下方插入了上一讲的涨跌额。
+
+| 操作 | 原版挂载项 | 加涨跌额后的挂载项 |
+| --- | --- | --- |
+| 下一笔 | 1 条，100.25 | 2 条，100.25 和 25 |
+| 加入自选 | 1 条，移出自选 | 1 条，移出自选 |
+| 下一笔 | 1 条，100.50 | 2 条，100.50 和 50 |
+
+第二版第一次点击的原始片段如下。
+
+```text
+── press(下一笔): 2 items
+   Text { id: 12, text: "100.25", content: 326x38 @ 0,0 }
+   Text { id: 8, text: "25", content: 326x17 @ 0,0 }
+```
+
+原版价格的 id 为 8，加一行之后价格的 id 变成 12。跨版本比较应使用操作和文字含义。单次运行里则可以追踪同一个 id，观察它如何在两个报价之间复用。
+
+## 从结果逆向阅读
+
+1. 打开 [macOS 的 mount.rs](https://github.com/longbridge/nsh/blob/v0.10.1/crates/nsh-platform-macos/src/mount.rs#L719)，找到带有 `id, text, layout, content` 的 `MountItem::Text` 分支。它根据 id 查找已有视图，取旧文字，计算绘制损伤，调用 `crate::text::set`，再按需安排重绘。这里能回答「谁最终处理了这段文字」。
+2. 回到 [核心层的 mount.rs](https://github.com/longbridge/nsh/blob/v0.10.1/crates/nsh-core/src/mount.rs)，搜索 `enum MountItem` 和 `Text {`。把字段与日志逐一对应。核心层给出了平台需要执行的变更，平台后端掌握具体的视图对象。
+3. 再看 [nsh-js 的 reactive.rs](https://github.com/longbridge/nsh/blob/v0.10.1/crates/nsh-js/src/reactive.rs) 与 [核心响应式图](https://github.com/longbridge/nsh/blob/v0.10.1/crates/nsh-core/src/reactive.rs)。前者接入 QuickJS 值和闭包，后者负责依赖调度。回到 TSX，找出哪个闭包读取了分值、哪个表达式读取了自选状态。
+
+这是按职责组织的阅读顺序。无头测试观测到的是挂载指令，macOS 部分来自源码阅读。要得到真实窗口的绘制耗时，还需要在目标设备上采样。
+
+## 检验自己的推断
+
+把加价改为一次跨过一个整数位，例如从 100.00 跳到 1000.00。先预测文字是否会换行，再缩窄窗口。记录文本、框架尺寸和布局统计。一次写入能带来多个显示变化，文字尺寸还可能影响相邻布局，因此「一次点击一条指令」只适用于前面的特定界面。
+
+[测试与追踪指南](https://github.com/longbridge/nsh/blob/v0.10.1/website/docs/testing-and-trace.md) 还提供了用标准输入驱动单步交互的方法，适合缩短日志。

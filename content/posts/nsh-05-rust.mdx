@@ -1,0 +1,50 @@
+---
+title: "NSH 05 · 什么时候值得引入 Rust？"
+description: "用官方账本示例追踪一次跨语言调用，再为报价卡设计最小接口。"
+date: "2026-12-22"
+category: "NSH"
+tags: [Rust, TSX]
+draft: false
+---
+
+目前报价卡只做加法、格式化和切换自选。我的选择是保留 TSX。真正推动架构变化的需求可以很具体，例如桌面端已有一份 Rust 行情解码库，移动端也想复用它。
+
+## 三种项目各自维护什么
+
+| 模板 | 应用代码 | 修改后的开发反馈 | 适合报价卡的阶段 |
+| --- | --- | --- | --- |
+| ts | TSX，使用框架提供的能力 | TSX 热更新 | 验证交互、模拟行情 |
+| mixed | TSX 页面和应用自己的 Rust 扩展 | 页面热更新，扩展重编译并重启 | 复用已有解析器或系统控件 |
+| rust | Rust 组件、信号与业务逻辑 | 重编译并重启 | 宿主和界面都由 Rust 团队维护 |
+
+纯 TSX 指应用作者的工作范围，底下仍有 Rust 实现的框架。纯 Rust 应用可以省去 JavaScript 虚拟机。对照 [模板说明](https://github.com/longbridge/nsh/blob/v0.10.1/README.md#quick-start) 和 [纯 Rust Gallery](https://github.com/longbridge/nsh/tree/v0.10.1/examples/gallery-rs)。
+
+## 顺着一次 import 找到实现
+
+准备好 Rust 工具链后，在独立目录检出示例。首次编译需要下载依赖。
+
+```bash
+git clone --depth 1 --branch v0.10.1 https://github.com/longbridge/nsh.git
+cd nsh
+nsh check examples/rust-exports
+nsh run examples/rust-exports --target macos
+```
+
+先在 [App.tsx](https://github.com/longbridge/nsh/blob/v0.10.1/examples/rust-exports/App.tsx) 找到 `Ledger`，再打开 [注册入口](https://github.com/longbridge/nsh/blob/v0.10.1/examples/rust-exports/native/src/lib.rs) 和 [ledger.rs](https://github.com/longbridge/nsh/blob/v0.10.1/examples/rust-exports/native/src/ledger.rs)。同步的 `Ledger.format(1234.5)` 直接返回字符串。异步的 Rust 函数 `fetch_rate` 在 TSX 侧通过 `await Ledger.fetchRate()` 取得结果。
+
+检查示例目录下生成的 `.nsh/types/rust-exports/native.d.ts`。把某次 `Ledger.format` 的实参改成字符串，重新执行检查，预期 TypeScript 会指出类型冲突。恢复参数。这个实验展示了 Rust 签名怎样成为前端的编辑器提示和编译期约束。
+
+## 设计报价接口
+
+下面是练习用的接口草图，假设已有 Rust 模块维护最新行情。尝试先写一个 TS 假实现，延迟返回两批数据，验证旧批次晚到的情况。
+
+```ts
+type Tick = { symbol: string, cents: number, sequence: number }
+type QuoteSource = {
+  latest(symbols: string[]): Promise<Tick[]>
+}
+```
+
+每个证券独立保存最后一次序号。依次输入 A 的 12、B 的 3、A 的 11，最终应保留 A 的 12 和 B 的 3。把自选状态留在 UI 层，检查切换自选时是否意外重建了行情源。
+
+迁移前用同一批数据分别测量解析时间、跨语言调用次数和 UI 更新次数。若耗时主要来自高频刷新，先尝试按证券合并同一帧内的多次报价。只有定位到具体瓶颈，才知道应该移动哪段代码。
