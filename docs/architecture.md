@@ -19,7 +19,7 @@ Next.js 使用 `output: 'export'`，构建产物为 `out/`。阅读和批注功�
 | --- | --- |
 | `/` | 文章首页 |
 | `/topics`、`/topics/<topic>` | 专题总览与按日期倒序的专题列表 |
-| `/nsh`、`/nsh/<slug>` | 原入口跳转至 NSH 专题，保留原问答链接 |
+| `/nsh/<slug>` | NSH 问答，发布后生成阅读页 |
 | `/posts/<slug>` | 文章详情、Zen 阅读、本地批注 |
 | `/categories` | 分类列表 |
 | `/categories/<category-slug>` | 分类文章 |
