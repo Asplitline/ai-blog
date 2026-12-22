@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArticleCard } from '@/components/blog/article-card';
-import { getCategories, getNshLessons, getPostsByCategory } from '@/lib/posts';
+import { getCategories, getPostsByCategory } from '@/lib/posts';
+
+const nshDescription = '从实际开发问题出发，记录 Native Shell 的方案取舍、源码依据和实验结果。';
 
 export function generateStaticParams() {
   return getCategories().map((category) => ({ slug: category.slug }));
@@ -18,8 +19,8 @@ export async function generateMetadata({
   if (!category) notFound();
 
   return {
-    title: category.name,
-    description: `${category.name} 分类下的技术文章。`,
+    title: slug === 'nsh' ? 'NSH 专题' : category.name,
+    description: slug === 'nsh' ? nshDescription : `${category.name} 分类下的技术文章。`,
   };
 }
 
@@ -32,40 +33,16 @@ export default async function CategoryPage({
   const category = getCategories().find((item) => item.slug === slug);
   if (!category) notFound();
 
-  if (slug === 'nsh') {
-    const lessons = getNshLessons();
-    return (
-      <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 md:py-12">
-        <header className="mb-6">
-          <p className="text-xs font-medium tracking-widest text-fd-muted-foreground">
-            NATIVE SHELL · v0.10.1
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">NSH 专题 · 做一张跨端报价卡</h1>
-          <p className="mt-3 text-sm leading-6 text-fd-muted-foreground">
-            共 {lessons.length} 讲。用模拟行情练习 TSX，跟踪一次价格更新，再决定哪些能力交给 Rust、哪些改动可以动态发布。
-          </p>
-        </header>
-        <ol className="divide-y rounded-xl border bg-fd-card">
-          {lessons.map(({ url, data }) => (
-            <li key={url}>
-              <Link href={url} className="block px-5 py-4 hover:bg-fd-accent/50">
-                <h2 className="font-semibold">{data.title}</h2>
-                <p className="mt-1 text-sm leading-6 text-fd-muted-foreground">{data.description}</p>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </main>
-    );
-  }
-
   const posts = getPostsByCategory(slug);
 
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-14 md:py-20">
       <header className="mb-10 max-w-3xl">
-        <p className="text-sm font-medium text-fd-muted-foreground">Category</p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight">{category.name}</h1>
+        <p className="text-sm font-medium text-fd-muted-foreground">{slug === 'nsh' ? 'Native Shell' : 'Category'}</p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight">{slug === 'nsh' ? 'NSH 专题' : category.name}</h1>
+        {slug === 'nsh' && (
+          <p className="mt-3 leading-7 text-fd-muted-foreground">{nshDescription}</p>
+        )}
         <p className="mt-4 text-fd-muted-foreground">{category.count} 篇文章</p>
       </header>
 
