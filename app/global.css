@@ -244,3 +244,74 @@ html[data-zen-reading='true'] .reading-page-nav {
 @keyframes article-nav-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) { .article-nav-overlay, .article-nav-drawer { animation: none; } .article-nav-item, .reading-nav-button { transition: none; } }
 @media print { .reading-page-nav, .article-nav-overlay { display: none !important; } }
+
+/* Keep the reading palette local to MDX, including Zen mode. */
+.reading-annotations .prose {
+  --read-ink: #364152;
+  --read-heading: #17253a;
+  --read-link: #225fa4;
+  --read-label: #096b62;
+  --read-secondary: #59677b;
+  --read-wash: #eef5f5;
+  color: var(--read-ink);
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.dark .reading-annotations .prose {
+  --read-ink: #c6ceda;
+  --read-heading: #edf2fa;
+  --read-link: #8ebfff;
+  --read-label: #72d7c1;
+  --read-secondary: #a2afc2;
+  --read-wash: #192a2c;
+}
+.reading-annotations .prose :is(h1, h2, h3, h4, strong, th) {
+  color: var(--read-heading);
+  font-weight: 600;
+}
+.reading-annotations .prose h2 {
+  margin-block: 2.2em .85em;
+  padding-inline-start: .6em;
+  border-inline-start: 3px solid var(--read-label);
+  line-height: 1.4;
+}
+.reading-annotations .prose h3 {
+  margin-block: 1.6em .65em;
+  line-height: 1.5;
+}
+.reading-annotations .prose h2 + h3 { margin-top: 1em; }
+.reading-annotations .prose > :first-child { margin-top: 0; }
+.reading-annotations .prose :is(p, ul, ol) { margin-block: 1em; }
+.reading-annotations .prose li { margin-block: .3em; }
+.reading-annotations .prose li::marker { color: var(--read-secondary); }
+.reading-annotations .prose p > strong:first-child { color: var(--read-label); }
+.reading-annotations .prose a:not([data-card], .not-prose, .not-prose *) {
+  color: var(--read-link);
+  font-weight: inherit;
+  text-decoration: underline 1px color-mix(in srgb, currentColor 32%, transparent);
+  text-underline-offset: .22em;
+}
+.reading-annotations .prose a:not([data-card]):is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+.reading-annotations .prose .project-rating {
+  margin-inline-start: .35em;
+  color: var(--read-secondary);
+  font-size: .875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.reading-annotations .prose blockquote {
+  padding: .85em 1.1em;
+  border-inline-start: 2px solid var(--read-label);
+  background: var(--read-wash);
+  color: var(--read-ink);
+  font-style: normal;
+  font-weight: 400;
+}
+.reading-annotations .prose blockquote > :first-child { margin-top: 0; }
+.reading-annotations .prose blockquote > :last-child { margin-bottom: 0; }
+.reading-annotations .prose thead { background: var(--read-wash); }
+@media (max-width: 640px) {
+  .reading-annotations .prose .project-rating { display: block; margin: .15rem 0 0; }
+}

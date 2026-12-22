@@ -73,3 +73,7 @@ next.config.mjs                    Next.js 静态导出配置
 `lib/source.ts` 扫描 `content/<collection>/<slug>.mdx`。`lib/topics.ts` 按 URL 前缀匹配专题，`lib/posts.ts` 过滤草稿并分组。分类和标签仅统计普通文章。读者从专题进入原文章 URL，继续使用原 slug 作为批注键。
 
 普通文章搜索使用 `/api/search`，专题总览使用 `/api/topic-search/all`，专题列表和正文使用 `/api/topic-search/<topic>`。阅读器的侧栏、上下篇和文章抽屉按同一归属生成。
+
+### 正文排版
+
+阅读配色和段落间距限定在 `.reading-annotations .prose` 内，普通模式和 Zen 共用。带链接的三级标题将项目链接与章节复制按钮分开，目录仅提取标题文字，避免链接嵌套。评分信息由 MDX 渲染层识别，保留源文与锚点。
