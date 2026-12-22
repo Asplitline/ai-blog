@@ -18,6 +18,8 @@ Next.js 使用 `output: 'export'`，构建产物为 `out/`。阅读和批注功�
 | 路由 | 功能 |
 | --- | --- |
 | `/` | 文章首页 |
+| `/topics`、`/topics/<topic>` | 专题总览与按日期倒序的专题列表 |
+| `/nsh/<slug>` | NSH 问答，发布后生成阅读页 |
 | `/posts/<slug>` | 文章详情、Zen 阅读、本地批注 |
 | `/categories` | 分类列表 |
 | `/categories/<category-slug>` | 分类文章 |
@@ -29,9 +31,8 @@ Next.js 使用 `output: 'export'`，构建产物为 `out/`。阅读和批注功�
 ```text
 app/
   global.css                       全局样式、Zen 与批注样式
-  posts/
-    layout.tsx                     文章区 Notebook DocsLayout
-    [slug]/page.tsx                文章渲染与阅读功能入口
+  [collection]/[slug]/page.tsx     共享阅读入口，按专题生成导航
+  (home)/topics/                   专题总览与专题列表
 components/
   blog/
     article-navigation.tsx         按需展开的文章列表
@@ -45,7 +46,7 @@ lib/
   posts.ts                         发布文章、分类和标签聚合
   annotations.ts                   批注类型、持久化读取与文本锚点
   layout.shared.tsx                 公共导航配置
-content/posts/                     MDX 文章
+content/<collection>/              MDX 文章
 .github/workflows/
   owner-auto-merge.yml             个人 PR 自动合并
 next.config.mjs                    Next.js 静态导出配置
@@ -66,3 +67,9 @@ next.config.mjs                    Next.js 静态导出配置
 ### 阅读导航
 
 文章顶部阅读工具栏统一提供文章列表与 Zen 入口。文章抽屉默认收起，支持标题和分类筛选、当前文章定位、日期与分类展示，关闭后释放阅读空间。Z 切换 Zen，Esc 退出；输入框、搜索和批注弹窗打开时避免触发快捷键。
+
+### 专题隔离
+
+`lib/source.ts` 扫描 `content/<collection>/<slug>.mdx`。`lib/topics.ts` 按 URL 前缀匹配专题，`lib/posts.ts` 过滤草稿并分组。分类和标签仅统计普通文章。读者从专题进入原文章 URL，继续使用原 slug 作为批注键。
+
+普通文章搜索使用 `/api/search`，专题总览使用 `/api/topic-search/all`，专题列表和正文使用 `/api/topic-search/<topic>`。阅读器的侧栏、上下篇和文章抽屉按同一归属生成。

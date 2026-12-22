@@ -1,3 +1,4 @@
+import { topics, topicForPath } from '@/lib/topics';
 import { blog } from '@/lib/source';
 
 export type BlogPage = ReturnType<typeof blog.getPages>[number];
@@ -18,11 +19,20 @@ export function toTaxonomySlug(value: string): string {
     .replace(/^-|-$/gu, '');
 }
 
-export function getPublishedPosts(): BlogPage[] {
+export function getAllPosts(): BlogPage[] {
   return blog
     .getPages()
     .filter((page) => !page.data.draft)
     .sort((a, b) => b.data.date.localeCompare(a.data.date));
+}
+
+export function getPublishedPosts(topicId?: string) {
+  return getAllPosts().filter((page) => topicForPath(page.url)?.id === topicId);
+}
+
+export function getTopics() {
+  return topics.map((topic) => ({ ...topic, posts: getPublishedPosts(topic.id) }))
+    .filter(({ posts }) => posts.length > 0);
 }
 
 function aggregate(values: string[]): TaxonomyEntry[] {

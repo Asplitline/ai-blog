@@ -1,11 +1,14 @@
+import type { Topic } from '@/lib/topics';
 import Link from 'next/link';
 import { toTaxonomySlug } from '@/lib/posts';
 
 export function ArticleMeta({
+  topic,
   date,
   category,
   tags,
 }: {
+  topic?: Topic;
   date: string;
   category: string;
   tags: string[];
@@ -15,12 +18,14 @@ export function ArticleMeta({
       <time dateTime={date}>{date}</time>
       <span aria-hidden="true">·</span>
       <Link
-        href={`/categories/${toTaxonomySlug(category)}`}
+        href={topic ? `/topics/${topic.id}` : `/categories/${toTaxonomySlug(category)}`}
         className="font-medium text-fd-foreground hover:underline"
       >
-        {category}
+        {topic?.title ?? category}
       </Link>
-      {tags.length > 0 ? (
+      {topic ? (
+        <span>{tags.join(' · ')}</span>
+      ) : tags.length > 0 ? (
         <details className="group relative">
           <summary className="cursor-pointer list-none rounded px-1 hover:text-fd-foreground [&::-webkit-details-marker]:hidden">
             标签 ({tags.length}) <span aria-hidden="true">⌄</span>

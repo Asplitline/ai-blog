@@ -1,5 +1,3 @@
-import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import {
   DocsBody,
   DocsDescription,
@@ -11,43 +9,13 @@ import { ArticleNavigation } from '@/components/blog/article-navigation';
 import { ReadingAnnotations } from '@/components/blog/reading-annotations';
 import { ZenReadingToggle } from '@/components/blog/zen-reading-toggle';
 import { getMDXComponents } from '@/components/mdx';
-import { getPublishedPosts } from '@/lib/posts';
-import { blog } from '@/lib/source';
+import { topicForPath } from '@/lib/topics';
+import type { BlogPage } from '@/lib/posts';
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const page = blog.getPage([slug]);
-
-  if (!page || page.data.draft) notFound();
-
-  return {
-    title: page.data.title,
-    description: page.data.description,
-  };
-}
-
-export function generateStaticParams(): { slug: string }[] {
-  return getPublishedPosts().map((page) => ({
-    slug: page.slugs[0],
-  }));
-}
-
-export default async function PostPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const page = blog.getPage([slug]);
-
-  if (!page || page.data.draft) notFound();
-
+export function ArticleReader({ page, pages }: { page: BlogPage; pages: BlogPage[] }) {
+  const slug = page.slugs[1];
   const MDX = page.data.body;
-  const posts = getPublishedPosts().map((post) => ({
+  const posts = pages.map((post) => ({
     title: post.data.title,
     url: post.url,
     date: post.data.date,
@@ -64,6 +32,7 @@ export default async function PostPage({
           <ZenReadingToggle key={slug} />
         </div>
         <ArticleMeta
+          topic={topicForPath(page.url)}
           date={page.data.date}
           category={page.data.category}
           tags={page.data.tags}

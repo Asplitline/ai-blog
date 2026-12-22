@@ -14,6 +14,11 @@ export function baseOptions(): BaseLayoutProps {
         active: 'none',
       },
       {
+        text: '专题',
+        url: '/topics',
+        active: 'nested-url',
+      },
+      {
         text: '分类',
         url: '/categories',
         active: 'nested-url',
