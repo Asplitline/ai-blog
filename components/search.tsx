@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useDocsSearch } from 'fumadocs-core/search/client';
 import { staticClient } from 'fumadocs-core/search/client/orama-static';
 import {
@@ -15,8 +16,14 @@ import {
 } from 'fumadocs-ui/components/dialog/search';
 
 export default function StaticSearchDialog(props: SharedProps) {
+  const path = usePathname();
+  const from = path === '/nsh' || path.startsWith('/nsh/') ? '/api/nsh-search' : '/api/search';
+  return <ScopedSearch key={from} from={from} {...props} />;
+}
+
+function ScopedSearch({ from, ...props }: SharedProps & { from: string }) {
   const { search, setSearch, query } = useDocsSearch({
-    client: staticClient(),
+    client: staticClient({ from }),
   });
 
   return (

@@ -15,12 +15,14 @@ export function ArticleMeta({
       <time dateTime={date}>{date}</time>
       <span aria-hidden="true">·</span>
       <Link
-        href={`/categories/${toTaxonomySlug(category)}`}
+        href={category === 'NSH' ? '/nsh' : `/categories/${toTaxonomySlug(category)}`}
         className="font-medium text-fd-foreground hover:underline"
       >
         {category}
       </Link>
-      {tags.length > 0 ? (
+      {category === 'NSH' ? (
+        <span>{tags.join(' · ')}</span>
+      ) : tags.length > 0 ? (
         <details className="group relative">
           <summary className="cursor-pointer list-none rounded px-1 hover:text-fd-foreground [&::-webkit-details-marker]:hidden">
             标签 ({tags.length}) <span aria-hidden="true">⌄</span>

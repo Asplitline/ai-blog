@@ -8,4 +8,4 @@ Before changing this repository, read the relevant project documentation:
 
 Keep README.md focused on project overview, quickstart, and concise architecture and development/publishing summaries; keep detailed specifications in docs/. Update the relevant document when behavior or conventions change. Preserve static export compatibility. Keep weekly digest PRs in draft for manual review.
 
-For NSH conversations, wait for a request to save or organize the discussion. Follow the NSH section of docs/content-guide.md. Read existing articles and open drafts before deciding whether to revise or create a post. Explain the choice in the PR.
+For NSH conversations, wait for a request to save or organize the discussion. Follow the NSH section of docs/content-guide.md. Read existing articles and open drafts before deciding whether to revise or create a post. Explain the choice in the PR. Preserve NSH questions and answers verbatim and in order. Only duplicate passages may be removed. Never reconstruct missing replies from summaries.

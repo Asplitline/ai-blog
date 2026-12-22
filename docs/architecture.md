@@ -18,6 +18,7 @@ Next.js 使用 `output: 'export'`，构建产物为 `out/`。阅读和批注功�
 | 路由 | 功能 |
 | --- | --- |
 | `/` | 文章首页 |
+| `/nsh`、`/nsh/<slug>` | NSH 独立专题与问答阅读 |
 | `/posts/<slug>` | 文章详情、Zen 阅读、本地批注 |
 | `/categories` | 分类列表 |
 | `/categories/<category-slug>` | 分类文章 |
@@ -66,3 +67,7 @@ next.config.mjs                    Next.js 静态导出配置
 ### 阅读导航
 
 文章顶部阅读工具栏统一提供文章列表与 Zen 入口。文章抽屉默认收起，支持标题和分类筛选、当前文章定位、日期与分类展示，关闭后释放阅读空间。Z 切换 Zen，Esc 退出；输入框、搜索和批注弹窗打开时避免触发快捷键。
+
+### 专题隔离
+
+普通文章读取 `content/posts`，NSH 读取 `content/nsh`。两个 MDX 集合共用阅读器和批注功能，分别生成文章列表、阅读导航和静态搜索索引（`/api/search`、`/api/nsh-search`）。分类和标签只聚合普通文章。专题沿用原 slug 作为本地批注键。

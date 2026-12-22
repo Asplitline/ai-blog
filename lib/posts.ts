@@ -18,8 +18,8 @@ export function toTaxonomySlug(value: string): string {
     .replace(/^-|-$/gu, '');
 }
 
-export function getPublishedPosts(): BlogPage[] {
-  return blog
+export function getPublishedPosts(source = blog): BlogPage[] {
+  return source
     .getPages()
     .filter((page) => !page.data.draft)
     .sort((a, b) => b.data.date.localeCompare(a.data.date));
