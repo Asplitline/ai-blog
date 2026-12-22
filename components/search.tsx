@@ -1,5 +1,6 @@
 'use client';
 
+import { topicForPath } from '@/lib/topics';
 import { usePathname } from 'next/navigation';
 import { useDocsSearch } from 'fumadocs-core/search/client';
 import { staticClient } from 'fumadocs-core/search/client/orama-static';
@@ -17,7 +18,8 @@ import {
 
 export default function StaticSearchDialog(props: SharedProps) {
   const path = usePathname();
-  const from = path === '/nsh' || path.startsWith('/nsh/') ? '/api/nsh-search' : '/api/search';
+  const scope = path.replace(/\/$/, '') === '/topics' ? 'all' : topicForPath(path)?.id;
+  const from = scope ? `/api/topic-search/${scope}` : '/api/search';
   return <ScopedSearch key={from} from={from} {...props} />;
 }
 

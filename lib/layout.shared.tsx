@@ -14,8 +14,8 @@ export function baseOptions(): BaseLayoutProps {
         active: 'none',
       },
       {
-        text: 'NSH 专题',
-        url: '/nsh',
+        text: '专题',
+        url: '/topics',
         active: 'nested-url',
       },
       {

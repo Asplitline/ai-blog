@@ -9,10 +9,11 @@ import { ArticleNavigation } from '@/components/blog/article-navigation';
 import { ReadingAnnotations } from '@/components/blog/reading-annotations';
 import { ZenReadingToggle } from '@/components/blog/zen-reading-toggle';
 import { getMDXComponents } from '@/components/mdx';
+import { topicForPath } from '@/lib/topics';
 import type { BlogPage } from '@/lib/posts';
 
 export function ArticleReader({ page, pages }: { page: BlogPage; pages: BlogPage[] }) {
-  const slug = page.slugs[0];
+  const slug = page.slugs[1];
   const MDX = page.data.body;
   const posts = pages.map((post) => ({
     title: post.data.title,
@@ -31,6 +32,7 @@ export function ArticleReader({ page, pages }: { page: BlogPage; pages: BlogPage
           <ZenReadingToggle key={slug} />
         </div>
         <ArticleMeta
+          topic={topicForPath(page.url)}
           date={page.data.date}
           category={page.data.category}
           tags={page.data.tags}

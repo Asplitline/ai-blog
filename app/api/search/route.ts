@@ -1,14 +1,8 @@
-import { createSearchAPI } from 'fumadocs-core/search/server';
 import { getPublishedPosts } from '@/lib/posts';
+import { searchIndex } from '@/lib/search-index';
 
 export const revalidate = false;
 
-export const { staticGET: GET } = createSearchAPI('advanced', {
-  indexes: getPublishedPosts().map((page) => ({
-    title: page.data.title,
-    description: page.data.description,
-    url: page.url,
-    id: page.url,
-    structuredData: page.data.structuredData,
-  })),
-});
+export function GET() {
+  return searchIndex(getPublishedPosts());
+}

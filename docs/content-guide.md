@@ -23,6 +23,10 @@ draft: false
 - 分类与标签根据已发布文章自动聚合，无需维护独立索引。
 - 技术文章保留可点击的原始资料、仓库、代码或文档链接，区分事实与分析；转载内容应注明来源。
 
+## 专题收录
+
+在 `lib/topics.ts` 注册唯一的 `id`、名称、简介和文章 URL 前缀。保留 `all` 给专题总览搜索。用互不重叠的前缀，例如 `/posts/reading-` 收录 `content/posts/reading-*.mdx`。已发布文章自动进入对应专题，空专题暂不展示。普通首页、分类、标签、搜索和阅读导航只展示专题以外的文章。
+
 ### Agent Engineering 学习周报
 
 每周五上午整理上周五至本周五（UTC+8）的学习资料，关注 GitHub Trending、相关项目的提交、Release 和文档。
@@ -32,7 +36,7 @@ draft: false
 - 说明项目定位、核心原理、工程价值、学习优先级与实践建议。
 - 提供周六、周日及下一周的学习计划。
 
-命名：`content/posts/agent-engineering-weekly-YYYY-MM-DD.mdx`，日期取统计周期结束的周五。同一期已有文章或 PR 时优先更新，避免重复发布。周报使用 AI Engineering 分类，创建 Draft PR 等待人工审核。
+命名：`content/posts/agent-engineering-weekly-YYYY-MM-DD.mdx`，日期取统计周期结束的周五。同一期已有文章或 PR 时优先更新，避免重复发布。周报按文件名前缀自动进入「学习周报」专题，保留 AI Engineering 分类字段，创建 Draft PR 等待人工审核。
 
 ## 文章发布
 
@@ -45,7 +49,7 @@ draft: false
 
 ## NSH 专题
 
-用户要求整理时，按对话原文收录。专题使用独立目录 `content/nsh/<slug>.mdx`、`category: "NSH"` 和独立入口 `/nsh`。每个场景保留稳定 slug，使用 `/nsh/<slug>` 互链。
+用户要求整理时，按对话原文收录。专题使用独立目录 `content/nsh/<slug>.mdx`、`category: "NSH"` 和专题入口 `/topics/nsh`。每个场景保留稳定 slug，使用 `/nsh/<slug>` 互链。
 
 1. **取得原文。** 读取整轮提问与回答。历史摘要、记忆、改写稿仅用于查找线索。原文缺失时保留草稿，向用户索取原始记录。已保存的原文节选需明确标注范围，不能声称完整。
 2. **决定归属。** 先查已有正文和开放 PR。相同场景的新追问按发生顺序追加到原文，保留旧回答和后续纠正。独立场景另开一篇。重复内容已收录时沿用旧文。在 PR 中说明决定及其依据。

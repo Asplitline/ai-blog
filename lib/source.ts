@@ -10,15 +10,9 @@ const schema = pageSchema.extend({
   draft: z.boolean().default(false),
 });
 
-const posts = defineCollections({ type: 'doc', dir: 'content/posts', schema });
-const conversations = defineCollections({ type: 'doc', dir: 'content/nsh', schema });
-
-export const nsh = loader({
-  baseUrl: '/nsh',
-  source: conversations.toFumadocsSource(),
-});
+const posts = defineCollections({ type: 'doc', dir: 'content', schema });
 
 export const blog = loader({
-  baseUrl: '/posts',
+  baseUrl: '/',
   source: posts.toFumadocsSource(),
 });
