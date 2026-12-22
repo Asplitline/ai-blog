@@ -1,3 +1,4 @@
+import { Children, isValidElement, type ReactNode } from 'react';
 import {
   DocsBody,
   DocsDescription,
@@ -12,6 +13,15 @@ import { getMDXComponents } from '@/components/mdx';
 import { topicForPath } from '@/lib/topics';
 import type { BlogPage } from '@/lib/posts';
 
+// TOC items already link to the section, so use only the heading text here.
+function headingText(node: ReactNode): string {
+  return Children.toArray(node).map((part) =>
+    isValidElement<{ children?: ReactNode }>(part)
+      ? headingText(part.props.children)
+      : String(part),
+  ).join('');
+}
+
 export function ArticleReader({ page, pages }: { page: BlogPage; pages: BlogPage[] }) {
   const slug = page.slugs[1];
   const MDX = page.data.body;
@@ -23,7 +33,7 @@ export function ArticleReader({ page, pages }: { page: BlogPage; pages: BlogPage
   }));
 
   return (
-    <DocsPage toc={page.data.toc}>
+    <DocsPage toc={page.data.toc.map((item) => ({ ...item, title: headingText(item.title) }))}>
       <div className="zen-reading-article">
         <div className="reading-page-nav" aria-label="阅读导航">
           <div className="zen-reading-secondary">
