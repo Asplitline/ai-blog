@@ -1,0 +1,252 @@
+---
+title: "Blood：AI 时代真的需要一门新的编程语言吗？"
+description: "从 Blood 的语言定位出发，对照 NSH、Rune 和 OpenUI，分析成熟生态的迁移成本、Coding Agent 的真实瓶颈、Rust 社区实测与 AI 原生软件工程的潜在价值。"
+date: "2026-12-25"
+category: "AI Engineering"
+tags:
+  - AI Agent
+  - Coding Agent
+  - Blood
+  - Rust
+  - Agent Harness
+  - Generative UI
+  - Architecture
+draft: false
+---
+
+> **核心问题：当 Claude Code、Codex 已经能高效开发 TypeScript、Rust 等语言的软件，我们为什么还需要 Blood？**
+>
+> 本文基于截至 2026 年 12 月 25 日的公开项目文档、社区讨论和第三方测试。Blood 处于 Pre-Alpha 阶段。文中的架构分类、潜在用途、发展预测和学习评分属于分析判断；性能数字注明测试来源和范围。
+
+## 一、Blood 是什么？先理解它的生态位
+
+2026 年 12 月 22 日，OpenCode 背后的 Anomaly 团队公开发布了 [Blood](https://blood-lang.org/)。这是一门编译到原生机器码和 WebAssembly 的系统级编程语言，强调所有权、类型化效应、编译期代码生成、增量检查和自动验证。项目采用 MIT 协议，编译器已实现自举。
+
+它的直接参照对象是 Rust、Zig 和 C++；同时，官方库也覆盖网络、数据库、图形界面与通用工具开发。它尝试将通常散落在编译器、测试框架、依赖注入机制和工程工具链中的能力整合起来。
+
+| 设计能力 | 解决的问题 | 需要验证的边界 |
+| --- | --- | --- |
+| Ownership（所有权） | 编译期管理对象的拥有关系和借用 | 当前检查器仍存在已知缺口 |
+| Typed Effects（类型化效应） | 明确函数需要哪些服务、可能发生哪些错误 | 大型依赖图、回调及泛型下的可组合性 |
+| Incremental Checking（增量检查） | 复用前次检查结果，减少修改后的验证耗时 | 不同项目大小、缓存状态和改动范围下的收益 |
+| Property Testing（属性测试） | 自动生成输入并缩小失败案例 | 测试属性能否准确覆盖业务约束 |
+| Model Checking（模型检验） | 探索有限模型的可达状态，寻找违反约束的路径 | 模型完整性及状态空间规模 |
+| Metaprogramming（元编程） | 编译期生成序列化、CLI、HTTP 等重复代码 | 编译性能、诊断质量及生成代码可维护性 |
+
+类型化效应尤其适合用 Web 开发者熟悉的视角理解：假设一个保存记录的函数需要文件系统和时钟，函数签名可以明确表达这些依赖，测试时再注入内存文件系统与固定时钟。语言由此把一部分依赖关系变成编译器能够检查的信息。
+
+属性测试则更接近一种自动化找错机制。例如，分页系统必须保证页数能够覆盖全部记录。测试框架自动生成记录数量，发现失败后继续缩小输入，最终为 Agent 提供一个更容易重现的问题。模型检验可以进一步检查有限状态机中的不变量，例如订单状态的合法流转。
+
+这些机制各有边界，属性测试与有限模型检验的覆盖范围都依赖开发者定义的约束，无法自动证明所有业务逻辑正确。
+
+**源码与文档：** [Blood 仓库](https://github.com/anomalyco/blood)、[官方发布记录](https://github.com/anomalyco/blood/releases)、[官方 Agent Skill](https://github.com/anomalyco/blood/tree/main/skills/blood)、[安全政策](https://github.com/anomalyco/blood/security)。
+
+## 二、把 Blood、NSH、Rune、OpenUI 放在同一个生态中
+
+这四个项目分别解决 AI 应用开发过程中的不同问题。理解它们的层级，比简单比较谁更快更重要。
+
+```text
+用户需求 / 产品应用
+        │
+模型与 Agent：Claude、Codex、OpenCode 等
+        │
+生成式 UI 描述：OpenUI
+        │
+应用框架与渲染：React / NSH / Rune / Flutter 等
+        │
+编程语言及工具链：TypeScript / Rust / Blood / Dart 等
+        │
+运行平台：Browser / macOS / Linux / Android / iOS 等
+```
+
+上图是逻辑上的技术生态分类。各层之间存在交叉，Blood 自身也包含 UI 库，OpenUI 当前与 NSH、Rune 的直接官方集成尚未得到确认。
+
+| 项目 | 核心生态位 | 解决的问题 | 技术路径 |
+| --- | --- | --- | --- |
+| [OpenUI](https://www.openui.com/) | Generative UI | Agent 如何按需返回图表、表单、卡片与交互界面 | 组件契约、UI 描述语言、流式解析和渲染 |
+| [NSH](https://nsh.dev/) | 跨平台原生应用框架 | 一套应用逻辑如何在多个平台运行，如何动态交付 TSX 模块 | QuickJS、Rust 引擎、布局与平台原生组件 |
+| [Rune](https://github.com/anomalyco/rune) | GPU UI 框架 | 如何构建跨平台界面，并让 Agent 自动操作和验证 UI | Rust、GPU 自绘、无头渲染、元素树、脚本化输入 |
+| [Blood](https://blood-lang.org/) | 系统级编程语言 | 如何提供高性能、有明确边界的代码与更快的工程验证 | 编译器、所有权、效应系统、增量检查和验证库 |
+
+OpenUI 的动态生成主要发生在组件描述与组合层：模型在已声明的组件契约内输出界面和交互，应用负责运行它。NSH 的动态交付则可以发生在 TSX 模块层，模块能够包含状态、业务逻辑与事件处理，由宿主配置能力和运行边界。两者的生成粒度、权限控制与部署模型存在差异。
+
+Rune 和 NSH 的生态位最接近，核心差异在于渲染路径：Rune 使用 GPU 自绘，NSH 通过不同平台的后端挂载原生界面。Blood 与 Rust 的竞争关系更加直接；其 UI 库又使它与应用框架产生部分重叠。
+
+以证券 Agent 应用为例，OpenUI 可以负责交互式行情图表与筛选器的生成；NSH 可以作为跨平台 App 的运行基础；Rune 可以探索 UI 的自动渲染与交互测试；Blood 可以研究计算密集型处理及验证工具链。以上属于选型设想，具体集成和平台支持仍须验证。
+
+相关文档：[OpenUI Lang 架构](https://www.openui.com/docs/openui-lang/architecture)、[NSH 架构](https://nsh.dev/docs/architecture/)、[NSH Rust 开发模式](https://nsh.dev/docs/rust/)、[Rune 仓库](https://github.com/anomalyco/rune)。
+
+## 三、Chrome 和 Android 已经很成熟，重新发明语言有必要吗？
+
+这是判断 Blood 长期价值的关键。一个成熟平台的资产包括操作系统、运行环境、开发框架、底层库和多年积累的应用。编程语言可以通过平台支持的编译目标或跨语言接口渐进接入。
+
+### 1. 平台能力可以复用
+
+| 平台 | 现有开发路径 | 新语言可能的接入路径 |
+| --- | --- | --- |
+| Chrome / Web | JavaScript、HTML、CSS、Web API | 编译到 WASM，与 JavaScript 宿主交互 |
+| Android | Kotlin、Java、Android Framework | 原生库通过 JNI 等桥接，由现有应用调用 |
+| 桌面操作系统 | 原生应用、系统 SDK 和跨平台框架 | 使用原生编译目标、系统 ABI 与平台绑定 |
+
+Blood 已提供原生代码及 WASM 编译目标；其 [FFI、平台和编译目标文档](https://github.com/anomalyco/blood/blob/dev/docs/targets.md) 可以用来进一步判断互操作潜力。浏览器支持的 WASM 模块通常仍需要宿主提供 DOM、网络等 Web API 接入；Android 原生库也需要对应架构的编译目标、JNI 封装、Gradle 打包、生命周期管理和 SDK 适配。这里描述的是技术边界和潜在路径，不能等同于 Blood 已拥有完善的 Android 应用开发生态。
+
+作为历史参照，TypeScript 借助 JavaScript 和 npm，Kotlin 通过 JVM 与 Java 互操作，Rust 通过原生接口逐步进入已有系统软件。Google 在 [Android 13 的内存安全语言实践](https://security.googleblog.com/2022/12/memory-safe-languages-in-android-13.html) 中明确介绍了面向新增底层代码的渐进采用策略。新语言与既有代码可以长期共存。
+
+参考：[MDN WebAssembly](https://developer.mozilla.org/en-US/docs/WebAssembly)、[Android NDK 与 JNI](https://developer.android.com/studio/projects/add-native-code.html)。
+
+### 2. 语言层的工程生态依然昂贵
+
+假设将现有 Next.js + TypeScript Agent 应用整体迁移到 Blood，需要重新评估的远远超出语法：
+
+| 工程需求 | 成熟生态中的例子 |
+| --- | --- |
+| UI 与全栈框架 | React、shadcn/ui、Next.js |
+| 数据库与服务 | Prisma、Drizzle、成熟的 ORM 与中间件 |
+| Agent 开发 | AI SDK、LangChain、模型适配与工具协议 |
+| 可视化与测试 | ECharts、Vitest、Playwright |
+| 构建及调试 | Vite、Turbopack、DevTools、性能分析器 |
+
+Blood 仓库已经建设了范围很广的第一方库，包括 UI、文本、图像、网络、数据库和压缩等。但长期生态还需要第三方贡献者、稳定 API、漏洞修复、兼容性承诺、文档、部署平台和真实业务积累。跨语言调用可以降低部分成本，同时引入绑定维护、数据转换和安全边界的额外复杂度。
+
+AI 能加速生成基础库、迁移代码与测试用例。软件的长期维护质量、稳定性与安全验证仍需要真实使用和独立检验。Blood 若要取得主流生态位，需要找到足够强的初始场景，像 Flutter 带动 Dart 那样建立持续采用的理由。
+
+## 四、为什么 Claude Code 和 Codex 用起来已经很快？
+
+Blood 的 README 提到，在自身约 360 万行代码的工程中，修改一个编译器函数后进行增量检查约需 0.2 秒。这是特定工程、特定变更下的项目方数据；它没有覆盖完整构建、端到端测试与 Coding Agent 的整个任务执行时间。
+
+实际的 Agent 完成任务需要读取项目、理解需求、推理、修改文件、运行工具、验证结果和重新修复。代码检查只占其中一部分。
+
+```text
+读取上下文 → 模型推理 → 修改代码 → 检查 / 测试
+    ↑                                  │
+    └──────── 失败诊断与重新修复 ────────┘
+```
+
+举一个纯假设的单次开发循环，耗时分布如下。这些数字用于解释 Amdahl 定律，未作为 Claude Code、Codex 或 Blood 的真实测量结果。
+
+| 耗时阶段 | 假设耗时 | 占比 |
+| --- | ---: | ---: |
+| 读取代码、理解上下文 | 12 秒 | 30% |
+| 模型推理与生成代码 | 20 秒 | 50% |
+| 文件修改与工具调用 | 3 秒 | 7.5% |
+| 编译与类型检查 | 3 秒 | 7.5% |
+| 测试与反馈处理 | 2 秒 | 5% |
+| 合计 | 40 秒 | 100% |
+
+即使假设类型检查从 3 秒降到 0.2 秒，整个循环的耗时也只是从 40 秒缩短至 37.2 秒，整体耗时下降 7%。对于工程总耗时 T，假设可优化环节占比为 p、该环节被加速 s 倍，理论加速比为：1 / ((1 - p) + p / s)。
+
+| 检查耗时占比 | 假设检查加速 50 倍后，总耗时下降 |
+| ---: | ---: |
+| 5% | 4.9% |
+| 10% | 9.8% |
+| 30% | 29.4% |
+| 50% | 49.0% |
+| 80% | 78.4% |
+
+这也是为什么直接假定 1,000 次串行检查、每次节约近 10 秒，容易夸大对实际任务的整体价值。必要检查次数、可并行部分、缓存命中、依赖安装与模型生成耗时都需要实测。
+
+尤其在常见 React、Next.js 项目中，[TypeScript 增量检查](https://www.typescriptlang.org/tsconfig/incremental.html)、Vite、Turbopack、HMR 等机制已经降低了反馈成本。Agent 还可以批量修改后再检查，并优先运行相关测试，通过项目约定组织最终验证。参考 [Codex 的 Agent Loop 与验证机制](https://developers.openai.com/blog/run-long-horizon-tasks-with-codex)。
+
+对于大型系统软件、编译器、跨模块重构、长期自主运行和高频候选代码验证，反馈成本可能更加关键。Blood 的优势范围有待端到端基准测试确定。
+
+## 五、社区如何评价 Blood？
+
+Blood 发布后迅速吸引了大量开发者。12 月 25 日的检索快照显示，GitHub 已有数千 Star，Hacker News 主帖超过 300 条评论，GitHub Issues 页面约有 1,500 个开放问题。热度说明开发者对语言和 AI 软件工程有强烈兴趣；这些数字无法直接代表安装量、留存率、实际项目采用率或缺陷严重程度。
+
+以下是对公开讨论的定性归纳，样本主要来自 [Hacker News 发布讨论](https://news.ycombinator.com/item?id=51013015)、[Reddit 发布讨论](https://www.reddit.com/r/opencode/comments/1yray89/blood_lang_is_out/)、[Reddit 发布前讨论](https://www.reddit.com/r/opencode/comments/1ykusie/opencode_just_announced_blood_a_new_memorysafe/) 以及 [GitHub Issues](https://github.com/anomalyco/blood/issues)，不构成全社区态度调查。
+
+| 讨论方向 | 观察到的观点 |
+| --- | --- |
+| 语言设计 | 所有权推断、类型化效应、自动验证和编译器反馈吸引了一部分开发者 |
+| 性能宣传 | 开发者要求公开可复现的基准、等价语义、相同算法和编译配置 |
+| AI 生成代码 | 一部分人对 AI 辅助构建基础设施感到兴奋，另一部分担忧审查与维护能力 |
+| 安全与稳定 | 内存安全承诺、编译器成熟度、密码学审计与兼容性需要长期验证 |
+| 开源协作 | 当前欢迎报告问题和建议，仓库说明暂不接受外部 PR |
+| 团队路线 | 社区关注 OpenCode、Rune、Blood 等多个项目之间的长期维护优先级 |
+
+### 1. 运行性能：语言、编译器与具体实现需要分开看
+
+Blood [官方网站](https://blood-lang.org/) 公布的项目方测试包含：50 MB 日志正则搜索相对 ripgrep 快约 2.37 倍、15 MB JSON 文件过滤相对 jq 快约 15 倍、特定 JSON 流解析相对 simdjson 快约 1.42 倍。这些属于具体程序、数据集和测试条件的结果。
+
+在 HN 上，ripgrep 作者 BurntSushi 提到这些搜索测试的运行时间很短，线程数量可能显著改变结果。其他评论也讨论了 bgrep 的 SIMD 和并行实现。算法差异、指令级优化、线程数、启动开销、编译器选项与搜索语义都可能影响结论。
+
+第三方技术作者于 12 月 24 日在 Ubuntu 24.04 上测试了 bgrep 0.1.9 与 ripgrep 15.1.0，报告对应工作负载的匹配数量相同。
+
+| 测试场景（越短越好） | bgrep | ripgrep | 本次更快 |
+| --- | ---: | ---: | --- |
+| 启动并显示版本 | 37 ms | 1 ms | ripgrep |
+| 50 MB 日志正则搜索 | 53 ms | 28 ms | ripgrep |
+| 2,212 个源码文件搜索 | 65 ms | 44 ms | ripgrep |
+| 472 MB 日志正则搜索 | 106 ms | 209 ms | bgrep |
+
+结果显示 bgrep 在大文件测试中具有吞吐优势，在这一机器上的较小输入则由 ripgrep 胜出。该测试只反映一组工具版本与工作负载，无法推出 Blood 或 Rust 的普遍语言性能结论。项目方也在 [官方基准仓库](https://github.com/anomalyco/blood-benchmarks) 公开了测试方法、探索性结果与部分落后场景。
+
+**原始资料：** [BitDoze 独立测试](https://www.bitdoze.com/blood-programming-language/)、[HN 社区讨论](https://news.ycombinator.com/item?id=51013015)。
+
+### 2. 编译反馈：Ratatui 维护者的独立移植实验
+
+Rust 终端 UI 库 Ratatui 的维护者 Orhun Parmaksız 将项目的一部分移植成 [Batatui](https://github.com/orhun/batatui)，并公开 [完整对照报告](https://github.com/orhun/batatui/blob/main/REPORT.md)。这个实验的目标包括寻找可以回馈 Rust 版本的性能优化与验证方法。
+
+| 构建场景 | Blood | Rust |
+| --- | ---: | ---: |
+| 开发模式 clean build | 3.03 s | 9.79 s |
+| 开发模式修改一行后的 rebuild | 380 ms | 328 ms |
+| 开发模式无变化重复构建 | 13 ms | 91 ms |
+| Release clean build | 4.79 s | 12.11 s |
+| Release 修改一行后的 rebuild | 692 ms | 749 ms |
+
+在这个实验中，Blood 的 clean build 明显更快；Rust 默认配置在开发模式单行重构建中更快。进一步裁减 Rust 示例的依赖特性可将构建降至 241 ms；共享 Blood 对象缓存的另一组测试中，单行修改约为 251 ms。不同缓存策略和依赖图会改变测量结果，报告中也明确记录了这些条件。两种实现的 5,120 帧比较均匹配，小尺寸终端的六个渲染组件由 Rust 胜出，较大终端中 Blood 在部分组件上占优。
+
+这组数据比单独引用 0.2 秒增量检查更接近我们想知道的问题。成熟语言的增量构建可能已经足够快，Blood 具有值得研究的优势，同时也存在明确的取舍。独立移植实验还能让设计经验回流现有生态，不必等待整个生态迁移完成。
+
+### 3. 团队为什么要尝试设计新语言？
+
+Blood 创始人 Kit Langton 在 [12 月 22 日的发布感想](https://x.com/kitlangton/status/2135472599459320165) 中介绍，项目最初的 Rust 编译器版本在 AI 高频开发过程中遇到编译、CI 与测试反馈的困难。让 Blood 自身实现编译器之后，团队感受到开发循环明显改善。他同时承认，很难把新语言的效果与模型能力的整体进步完全剥离；项目仍很早期且存在不完善之处。
+
+这为 Blood 的价值提供了具体的出发点：在 AI 参与编译器、大型系统软件等复杂工程时尝试改善验证循环。公开代码已经实现编译器自举，但内部主观开发感受仍需独立对照实验支持。
+
+关于 OpenCode 和 Rune 是否整体迁移到 Blood，目前公开讨论与团队表达了相关意向，成熟的迁移结果还需要持续观察。生产级可信度也需要实际软件、兼容性承诺与维护历史共同支撑。官方 [安全政策](https://github.com/anomalyco/blood/security) 明示了所有权检查的已知缺陷，并要求谨慎对待尚未经审计的密码学及 TLS 实现。
+
+## 六、AI 时代为什么还会出现新语言？
+
+传统编程语言持续优化人类开发者的表达能力、执行性能和工程可靠性。Agent 参与开发以后，代码生成成功率、验证反馈质量、错误恢复成本和长期自主开发能力获得了更高权重。
+
+| 优化目标 | 人类主导开发 | Agent 主导开发更关注的增量 |
+| --- | --- | --- |
+| 表达能力 | 可读、可维护、易学习 | 可生成、可检查、约束明确 |
+| 错误诊断 | 帮开发者理解错误 | 可定位、可重现、利于自动修复 |
+| 反馈速度 | 修改后快速看到结果 | 大规模循环中降低累计验证开销 |
+| 正确性保障 | Review、类型系统、测试 | 自动化不变量检查、属性测试、边界验证 |
+| 工程生态 | 工具、库和开发者经验 | 模型知识、技能、工具契约与稳定工具链 |
+
+Blood 的组合值得研究，不过许多组成能力已在其他语言和工具中存在：Rust 的所有权、TypeScript 的增量检查、Koka 的效应系统、Effect-TS 的效应抽象、QuickCheck 或 fast-check 的属性测试、TLA+ 等模型检验工具，以及 Agent Harness 中的测试、Lint 与 CI 约束。
+
+Blood 需要证明将这些设计高度整合后能够带来新的端到端工程收益。尤其对于 Agent，减少一次错误修复循环可能比加快数十次局部检查更有价值。更清晰的失败案例、可组合的效应边界和自动验证机制都有机会缩短循环，但实际效果仍须测量。
+
+### 如何做一组有说服力的对照实验
+
+| 实验控制项 | 设计 |
+| --- | --- |
+| 模型与 Harness | 相同模型、推理档位、工具权限、上下文和任务输入 |
+| 任务 | 同语义的独立 CLI、状态机、HTTP 服务；再增加已有项目变更场景 |
+| 环境 | 相同硬件与依赖准备条件，分别报告冷启动和热缓存 |
+| 验证 | 由独立测试集检查功能、边界、安全与性能；多次运行 |
+| 指标 | 任务通过率、首次成功率、Token 数、工具调用数、修复轮次、真实耗时与维护成本 |
+
+语言检验、构建完成、应用运行和任务交付应分别测量。若新语言拥有更严格的检查，它可能提高最终正确率，也可能增加探索和修复次数；需要以交付结果和总代价作为评估依据。
+
+## 七、接下来如何跟踪它？
+
+可预期的采用路线包括内部工具验证、相对独立的 CLI 或高性能组件、稳定的真实软件和第三方生态建设。它们属于发展路线推测，项目未必沿着同一顺序推进。
+
+| 观察信号 | 为什么重要 |
+| --- | --- |
+| OpenCode 的 Blood 实际重构版本及长期使用情况 | 检验内部大型工程收益与生态兼容性 |
+| 第三方项目、稳定发布和独立安全审计 | 衡量生产成熟度与长期信任 |
+| 同模型、同任务、同预算的 Agent 对照实验 | 验证整体效率和任务正确率，而非单一编译环节 |
+| 语言版本治理、兼容性和贡献者生态 | 衡量维护成本及可持续增长能力 |
+| Rust、TypeScript 等成熟生态借鉴相关设计 | 衡量技术研究本身的外溢价值 |
+
+结合 AI Agent 工程学习目标，OpenUI 适合直接动手接入现有应用（9.5/10），NSH 适合研究跨平台运行时与动态交付（9.0/10），Rune 适合探索 Agent 的 UI 测试与可视化验证（8.0/10），Blood 适合观察语言设计和编译器反馈机制（8.5/10）。这些分数是学习优先级判断，Blood 当前生产选型推荐度为 3.0/10。
+
+**现阶段建议保持现有 TypeScript / Rust 工程实践，研究 Blood 的验证设计及其能够迁移回成熟语言的工程经验。** 等到端到端开发实验和真实应用证明了重大收益，再重新评估全面迁移的价值。这门语言最大的研究意义，是探索编程语言与 Agent Harness 如何一起提升 AI 自主软件开发的正确性、效率与可维护性。
