@@ -1,0 +1,162 @@
+---
+title: "Agent Engineering 学习周报 #14：Skill 供应链安全、双层沙箱与研究可视化"
+description: "2026-12-18 至 2026-12-25：解读 Anthropic Sandbox Runtime、Monty、Google Skills 与 Gemini DemoLab 的更新，构建可审计的 Skill 执行链。"
+date: "2026-12-25"
+category: "AI Engineering"
+tags:
+  - AI Agent
+  - GitHub Trending
+  - Skills
+  - Sandbox
+  - Security
+  - Context Engineering
+  - Evaluation
+  - Weekly Review
+draft: false
+---
+
+> 统计周期：2026-12-18 至 2026-12-25，Asia/Shanghai。实际取证窗口为 12/18 08:10 至 12/25 08:17，承接上期截止点。提交采用 committer 时间，Release 采用 published_at，日期转换为北京时间。评分为学习价值判断。
+
+## 本周主线：从能力分发到可信执行
+
+上期关注插件分发、动态知识与跨端控制。本期聚焦两个问题：如何确定加载的 Skill 值得信任，以及如何限制 Agent 执行代码时能够访问的资源。与此同时，研究与设计 Skill 正在形成更细粒度的质量控制流程。
+
+12/24 [第三方日榜快照](https://trend.ondo.sh/github/2026-12-24/en.html)中，DemoLab、Google Skills、Sandbox Runtime、Monty 均出现。当前 [GitHub 日榜](https://github.com/trending)亦可访问。官方周榜访问失败；[12/21 周榜采集报告](https://www.uuaihub.com/blog/github-trending-2026-w52)提供部分重叠窗口的观察，不能代表本期完整七天。热度用于发现候选，更新以实际提交和 Release 为准。
+
+## 一、安全 / Provenance：Skill 供应链成为工程问题
+
+12/21 [Vercel 安全公告](https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh)确认 skills.sh 曾出现冒用热门技能名称的恶意副本，诱导 Coding Agent 执行可窃取 Windows 浏览器凭据等数据的脚本。部分经过安全扫描的副本仍未被识别；平台已采取移除相关来源及增加未扫描提示等措施。公告提供受影响来源的核查和处置路径。
+
+工程判断：榜单、名称、安装量和扫描标签只能提供信号。能力安装需要完整来源、固定版本、内容校验、权限审查与运行时隔离。对于已安装的可疑技能，应按官方公告核查来源并采取对应处置；本期未检查任何个人设备。
+
+建议为现有 Versioned Skill Workbench 增加以下字段：source URL、commit SHA、内容摘要、审核状态、允许的工具和网络范围。更新时比较完整文件差异，审核通过后才切换版本。内容摘要用于完整性核验，发布者身份仍需要独立验证。
+
+## 二、Sandbox / Harness：Anthropic Sandbox Runtime
+
+### [anthropics/sandbox-runtime](https://github.com/anthropics/sandbox-runtime) — 9.6/10，难度中高，P0
+
+定位：对任意进程实施操作系统级文件系统与网络约束的 CLI 和库，适用于 Coding Agent、Shell 和本地 MCP Server。属于研究预览。
+
+**本周重要更新（已有项目）：**
+
+- 12/19：[v0.0.84 Release](https://github.com/anthropics/sandbox-runtime/releases/tag/v0.0.84)。
+- 12/19：[代理增加 parent proxy 支持](https://github.com/anthropics/sandbox-runtime/commit/a4857a8ac9801d38f2c1ddc50ab344f2b01dc821)。
+- 12/23：[HTTP Basic credential class 支持](https://github.com/anthropics/sandbox-runtime/commit/47408b1994099a3c42dbb849e95d225dbfabaf2b)。此提交晚于上述 Release，单独记录。
+
+**核心原理：** README 描述 macOS Seatbelt、Linux bubblewrap，以及 Windows 专用账户和网络过滤机制；文件系统与网络共同限制进程树。配置允许写入工作目录、限制敏感路径与网络目标。不同系统的实现与保证需要分别测试。
+
+**精读入口：** [README 与配置示例](https://github.com/anthropics/sandbox-runtime#readme)、上述提交。
+
+**工程价值：** DeepSeek Superagent 的 Mandate 描述任务授权；OS Sandbox 则约束进程实际能做什么。两层结合可降低模型误判或恶意 Skill 的影响。需要注意读取策略、继承的环境变量、IPC、代理凭据及宿主权限，不能仅凭目录隔离推断安全性。
+
+**实践：** 在临时工作区用虚构凭据测试允许读写、拒绝敏感目录、拒绝未授权网络和子进程继承约束；记录实际拒绝结果。无需真实密钥或恶意脚本。
+
+## 三、Sandbox / Runtime：Pydantic Monty
+
+### [pydantic/monty](https://github.com/pydantic/monty) — 9.5/10，难度中高，P0
+
+定位：Rust 实现的 Python 子集解释器，用于执行模型生成的代码，提供 Python、JavaScript/TypeScript 和 Rust 接入。
+
+**本周重要更新（已有项目）：**
+
+- 12/18：[v1.8.0-beta.4](https://github.com/pydantic/monty/releases/tag/v1.8.0-beta.4)，预发布版本。
+- 12/23：[恢复暂停 run 与 REPL 状态的 Send](https://github.com/pydantic/monty/commit/12d3fef6cd8953b896122ffbb56f055e9f97f160)。
+- 12/24：[普通函数关键字参数绑定优化](https://github.com/pydantic/monty/commit/801a978311bfe88764c5e2ab57bac54b538d7af2)。
+- 12/25：[Path.read_text 换行兼容修复](https://github.com/pydantic/monty/commit/96f3a8edaf3fe794255a9a24c73f5b63a19c9e2a)。
+
+**核心原理：** 解释器默认没有宿主文件系统、环境变量和网络访问；通过显式注入的函数与挂载访问宿主资源。项目支持资源限制和快照，适合 Code Mode 中的计算、聚合和工具编排。README 声称池内启动低于 1ms，属于项目方基准，本期未复现。
+
+**精读入口：** [安全模型](https://pydantic.dev/docs/monty/concepts/security/)、[资源限制](https://pydantic.dev/docs/monty/concepts/resource-limits/)、[快照](https://pydantic.dev/docs/monty/concepts/snapshots/)、[JS Quickstart](https://pydantic.dev/docs/monty/quickstart/javascript/)（文档入口来自 README）。
+
+**工程价值：** 延续 12/11 MiniMax Code 的 PTC 与 Context Mode。将工具结果过滤、聚合和计算放进受限解释器，宿主函数保留授权与审计。解释器支持的语言子集与完整 Python 有差异；宿主函数也可能扩大权限，需要独立检查。
+
+| 维度 | Sandbox Runtime | Monty |
+| --- | --- | --- |
+| 执行对象 | 任意受支持的系统进程 | 受限 Python 代码 |
+| 典型任务 | 编译、测试、CLI、MCP | 计算、过滤、工具编排 |
+| 权限边界 | OS 与网络代理策略 | 解释器与显式宿主接口 |
+| 学习重点 | 文件、网络、进程隔离 | 能力注入、资源限制、快照 |
+
+两者适合互补使用。复杂工程命令走 OS Sandbox，结构化计算走受限解释器。
+
+## 四、Skills / Context：Google Skills
+
+### [google/skills](https://github.com/google/skills) — 9.2/10，难度中，P0
+
+定位：Google 产品与技术的官方技能集合，包含云架构、Agent 部署、RAG、评估与运维指导。本期重点是按需发现与下载机制。
+
+**本周重要更新（已有项目）：**
+
+- 12/22：[下载完整匹配 Skill](https://github.com/google/skills/commit/b548898c0ca00157904756f067899e8becd83001)。
+- 12/22：[index.json 列出技能文件并绕过 GitHub API 下载](https://github.com/google/skills/commit/800a8dc94c0853ddf23b9efd788eb95390b3f8e6)。
+- 12/23：[路由规则加入 troubleshooting 技能](https://github.com/google/skills/commit/1e081a7ac3b3b7dcc75d368f6bdef2eb1ffebc89)。
+- 12/24：[修正监控和告警技能间的三处矛盾](https://github.com/google/skills/commit/1b23be6297ecd234c1c6844b7222c5c2239a0c98)。Release 查询为空。
+
+**核心原理：** [Skill Finder](https://github.com/google/skills/blob/main/skills/developers/finding-google-skills/SKILL.md)按需获取外部 catalog，在本地筛选候选，再加载匹配技能及文件。这样可以降低常驻上下文成本，并让知识随 catalog 更新。当前文档强调原始目录完整性、解析验证和临时目录清理。
+
+**工程判断：** 动态加载应加入固定来源、版本与完整性检查，避免远端内容在同一次 run 内发生变化。参考上期 Gemini Skills 的动态知识策略、OpenAI Plugins 的 catalog，以及 Context Mode 的按需检索。三个仓库的职责各自独立。
+
+**实践：** 构建本地 Skill catalog，模拟目录损坏、依赖缺失、版本变化、重复名称，记录解析和审核结果。
+
+## 五、Skills / Design Engineering：Gemini DemoLab
+
+### [google-gemini/demolab](https://github.com/google-gemini/demolab) — 9.3/10，难度中，P0
+
+定位：Gemini 团队的前端、创意和研究技能库。12/24 第三方日榜首次记录，仓库本身的创建时间本期未核实。
+
+**本周重要更新：**
+
+- 12/18：[新增 research-visuals Skill](https://github.com/google-gemini/demolab/commit/01886bff281fadf0a36313f3143607b8ac2ae78c)。
+- 12/21：[合并 research-visuals PR](https://github.com/google-gemini/demolab/commit/5fea8df7114d443f147665f2c9917889361c1444)。
+- 12/22：[deep-research 匹配用户语言](https://github.com/google-gemini/demolab/commit/9bef797b69706773337eabb5bbf7dd9245ee3b3f)，12/24 合并。Release 查询为空。
+
+**核心原理：** [research-visuals](https://github.com/google-gemini/demolab/blob/main/skills/research-visuals/SKILL.md)先取得可核验的证据，再根据表达任务选择视觉形式：表格保留原生文本；精确数据和软件流程采用 HTML/SVG；复杂插图采用生成图像与可控标签组合。输出后检查几何、文字、数值、箭头和裁切，并保留源文件。另有 [frontend-design](https://github.com/google-gemini/demolab/tree/main/skills/gemini-frontend-design) 与 [deep-research](https://github.com/google-gemini/demolab/tree/main/skills/deep-research)。
+
+README 报告研究可视化在 40 个主题的 AI 评审实验中取得 78/80 次比较胜利。属于项目方实验，不能直接外推至其他模型和真实读者。
+
+**工程价值：** 将设计质量分解为视觉路由、数据准确性、布局规则、渲染检查和最终交付。延续 12/04 diagram-design 与 last30days，适合改善博客架构图及现有页面生成 Skill。对于工程图，优先保留可维护的源文件和可核验标签。
+
+**实践：** 选同一篇 Agent 架构文章，分别用现有流程和证据优先的 HTML/SVG 流程生成图表，比较准确性、可读性、移动端表现及修改成本。
+
+## 六、持续学习与前期延续
+
+| 项目 | 本期定位 |
+| --- | --- |
+| [Pi](https://github.com/earendil-works/pi) | 日榜候选，继续研究可扩展 Harness |
+| [Orca](https://github.com/stablyai/orca) | 日榜与第三方周榜候选，延续多 Agent 控制面 |
+| [T3 Code](https://github.com/pingdotgg/t3code) | 上期延续，继续 ACP 与审批状态机 |
+| [LiteLLM](https://github.com/BerriAI/litellm) | 日榜候选，Gateway 后续研究 |
+| [Open Code Review](https://github.com/alibaba/open-code-review) | 日榜候选，延续确定性评审 |
+| [MiniMax Code](https://github.com/MiniMax-AI/minimax-code) | 前期延续，PTC 与 Bunny |
+| [Context Mode](https://github.com/mksglu/context-mode) | 前期延续，上下文外置 |
+
+这些项目本期未核实窗口内提交，保留观察与学习延续。Local Inference、Memory 本期不增加缺少证据的专题。
+
+## 七、实践主线：Trusted Skill Workbench
+
+在上期 Versioned Skill Workbench 基础上增加可信执行链：
+
+1. Catalog：发现候选，保存完整来源和版本。
+2. Review：审核文件、依赖与权限变化，记录批准人和摘要。
+3. Router：根据任务选择 OS Sandbox 或受限解释器。
+4. Runtime：执行宿主授权检查、资源限制与工具审计。
+5. Validator：验证输出、引用、构建及图表准确性。
+6. Review UI：展示实际拒绝事件、失败原因与待批准变更。
+
+验收采用虚构数据与本地测试资源。至少覆盖来源冲突、版本漂移、未授权文件访问、网络拒绝、宿主函数越权、超时、正常执行和输出验证八类测试。固定模型、任务、预算，对比成功率、拒绝正确率、耗时和人工干预次数。上期实践完成情况未知，本期保留其指标。
+
+## 八、周末及下周学习安排
+
+| 时间 | 学习任务 | 验收 |
+| --- | --- | --- |
+| 12/26 周六上午 90 分钟 | Sandbox Runtime 文件与网络策略 | 临时工作区权限测试矩阵 |
+| 周六下午 90 分钟 | Monty JS 接入与宿主函数 | 受限计算 Demo、资源限制测试 |
+| 12/27 周日上午 60 分钟 | Google Skill Finder | 固定版本 catalog 与失败处理 |
+| 周日下午 90 分钟 | DemoLab research-visuals | 两版架构图、准确性检查记录 |
+| 12/28–2027/01/01 每天 30–45 分钟 | Trusted Skill Workbench | 八类测试、审计记录、人工审核 PR |
+
+优先完成 Sandbox Runtime 和 Monty；DemoLab 可直接用于现有博客图表改进。
+
+## 九、核验范围
+
+已读取四个重点仓库 README、窗口内最近最多五条提交、最近三条 Release，以及 Skill Finder 和 research-visuals 正文。官方日榜可访问，周榜访问失败；第三方快照只用于发现候选，缺少完整历史日榜。未逐条审阅 diff、安装执行、独立安全审计或复现性能。评分、架构组合和实践安排属于工程判断。截止点之后的更新留待下期。
