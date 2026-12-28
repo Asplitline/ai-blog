@@ -12,6 +12,12 @@ export const topics = [
     description: '按周追踪 Agent 工程项目、工具更新与实践，整理下一周的学习计划。',
     prefix: '/posts/agent-engineering-weekly-',
   },
+  {
+    id: 'reading',
+    title: '优质文章收藏',
+    description: '收录值得反复阅读的外部文章，保留原文出处、核心观点与实践思考。',
+    prefix: '/posts/reading-',
+  },
 ];
 
 export type Topic = (typeof topics)[number];
