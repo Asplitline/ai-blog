@@ -73,3 +73,13 @@ next.config.mjs                    Next.js 静态导出配置
 `lib/source.ts` 扫描 `content/<collection>/<slug>.mdx`。`lib/topics.ts` 按 URL 前缀匹配专题，`lib/posts.ts` 过滤草稿并分组。分类和标签仅统计普通文章。读者从专题进入原文章 URL，继续使用原 slug 作为批注键。
 
 普通文章搜索使用 `/api/search`，专题总览使用 `/api/topic-search/all`，专题列表和正文使用 `/api/topic-search/<topic>`。阅读器的侧栏、上下篇和文章抽屉按同一归属生成。
+
+### 正文排版
+
+阅读配色和段落间距限定在 `.reading-annotations .prose` 内，普通模式和 Zen 共用。带链接的三级标题将项目链接与章节复制按钮分开，目录仅提取标题文字，避免链接嵌套。评分信息由 MDX 渲染层识别，保留源文与锚点。
+
+长文采用中性灰阶，标题与段首强调使用字重，章节上方留白大于下方。正文默认 1.8 倍行高，阅读栏上限 40rem。正文链接用低饱和蓝和常驻细下划线。代码语法高亮、用户划线与交互状态各自独立。
+
+- [WCAG 2.2 色彩使用](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) 和 [最低对比度](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) 用于检查链接识别和普通文字 4.5∶1 的对比度。
+- [USWDS 排版](https://designsystem.digital.gov/components/typography/) 和 [GOV.UK 链接](https://design-system.service.gov.uk/styles/links/) 提供间距与链接样式参考。
+- [WCAG 视觉呈现](https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html) 的 AAA 条款涉及用户可调的行宽等条件。本站参考其 CJK 每行约 40 字的目标选择默认栏宽。
