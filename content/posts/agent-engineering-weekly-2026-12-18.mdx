@@ -1,0 +1,145 @@
+---
+title: "Agent Engineering 学习周报 #13：插件分发、知识更新与跨端 Agent 控制面"
+description: "2026-12-11 至 2026-12-18：Codex Plugins、Gemini Skills、Matt Pocock Skills、T3 Code 的提交证据与可复用工程实践。"
+date: "2026-12-18"
+category: "AI Engineering"
+tags:
+  - AI Agent
+  - GitHub Trending
+  - Skills
+  - Harness
+  - Context Engineering
+  - Control Plane
+  - Evaluation
+  - Weekly Review
+draft: false
+---
+
+> 统计周期：2026-12-11 至 2026-12-18，Asia/Shanghai。实际取证窗口 12/11 08:36 至 12/18 08:10，承接上期截止点。提交使用 committer 时间，Release 使用 published_at，以下均转换为北京时间。评分为学习价值判断。
+
+## 本周主线：把 Agent 能力变成可维护的产品
+
+上期研究 PTC、上下文外置和运行效率。本期进一步关注能力如何分发、更新、验证，以及用户如何跨设备控制执行中的 Agent。四个重点均为已有仓库的重要更新；榜单热度只作为发现线索。
+
+[12/17 日榜与七日观察快照](https://trend.ondo.sh/github/2026-12-17/en.html)记录 OpenAI Plugins、Matt Pocock Skills、Gemini Skills 分别位于日榜第 1、2、4 位；T3 Code 进入该站七日增长观察列表。该站的七日增长与 GitHub 官方周榜口径不同。
+
+## 一、Skills / Harness：Codex Plugins
+
+### [openai/plugins](https://github.com/openai/plugins) — 9.4/10，难度中，P0
+
+定位：Codex 官方插件示例集合，覆盖设计、Web、移动端、知识管理等开发工作流。
+
+**本周证据：**
+
+- 12/15 01:48：[更新 Data Analytics 和 Product Design 原型依赖](https://github.com/openai/plugins/commit/89a096c0a8e28ea159dac28ce1d2313b2045a5fa)。
+- 12/15 06:05：[API-key catalog 新增安全技能](https://github.com/openai/plugins/commit/b81fd9eb0c96f5cfa06cab4479560bdec4c52592)。
+- 12/18 08:03：[API-key catalog 中的安全插件更新至 0.1.15](https://github.com/openai/plugins/commit/9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4)。Release 查询为空，版本来自提交标题。
+
+**核心原理：** 每个插件拥有 manifest，并可附带 Skills、MCP、应用连接、Agent、命令、Hooks 与资源。默认 marketplace 与 API-key marketplace 分开。实际 API catalog 包含 installation、authentication、products 等策略字段。
+
+**精读入口：** [README](https://github.com/openai/plugins#readme)、[默认 marketplace](https://github.com/openai/plugins/blob/main/.agents/plugins/marketplace.json)、[API marketplace](https://github.com/openai/plugins/blob/main/.agents/plugins/api_marketplace.json)、[Web 开发插件](https://github.com/openai/plugins/tree/main/plugins/build-web-apps)。
+
+**工程判断：** 插件可以成为能力交付单元：版本、依赖、认证时机、适用宿主和能力入口应分别建模。安装策略字段需要配合宿主实际权限检查；manifest 自身不能保证隔离。与 11/27 Cursor Plugins 的分发机制形成对照。
+
+**实践：** 为页面生成 Skill 建立 manifest、版本锁和依赖检查；模拟未认证、依赖缺失、升级失败三个场景，输出可诊断错误。
+
+## 二、Context / Skills：Gemini API Skills
+
+### [google-gemini/gemini-skills](https://github.com/google-gemini/gemini-skills) — 9.3/10，难度中，P0
+
+定位：将 Gemini API、SDK、RAG、实时交互等知识封装为可更新的 Agent Skills。12/17 在第三方榜单历史记录中首次出现，仓库本身已有历史。
+
+**本周证据：**
+
+- 12/17 04:27：[合并 Live Duplex / Live Interactions API 更新](https://github.com/google-gemini/gemini-skills/commit/657b8b7c87e35185b170bea202d531c4d46d7e64)。
+- 12/17 17:58：[合并 embeddings / RAG Skill](https://github.com/google-gemini/gemini-skills/commit/3d1b444471895a319064f509cf93bb215befc197)。
+- 12/17 18:01：[修复 YAML description 引号](https://github.com/google-gemini/gemini-skills/commit/e1075315eac358c3184206e02571cb99fc4d3c95)。Release 查询为空。
+
+**核心原理：** RAG Skill 要求生成代码前读取实时官方文档，明确当前 SDK、废弃模型、向量库与托管 File Search 的选择，并记录 embedding 模型和维度。静态 Skill 提供决策规则，实时文档提供最新接口事实。
+
+**精读入口：** [RAG SKILL.md](https://github.com/google-gemini/gemini-skills/blob/main/skills/gemini-embeddings-rag/SKILL.md)、[Embeddings 文档](https://aistudio.google.com/docs/embeddings.md)、[File Search](https://aistudio.google.com/docs/file-search.md)、[项目评估说明](https://developers.googleblog.com/closing-the-knowledge-gap-with-agent-skills/)。
+
+README 报告使用 Skill 后 API 代码正确率达到 Gemini 3 Flash 87%、Gemini 3.1 Pro 96%；本期未复现，也未独立核实实验基线与样本。
+
+**工程判断：** 适合将 SDK 迁移、Stripe/IAP 接入、RAG 选型等高变化知识封装为 Skill。向量模型升级应建立新索引并验证检索质量，再切换流量；维度相同也需要确认向量空间兼容。关联 12/04 last30days 的证据时效及 12/11 Context Mode 的外置知识。
+
+**实践：** 建立 10 个 SDK/RAG 测试任务，比较无 Skill、静态 Skill、Skill 加实时文档三组的编译通过率、API 正确率、引用质量和 Token 成本。
+
+## 三、Skills / Evaluation：Matt Pocock Skills
+
+### [mattpocock/skills](https://github.com/mattpocock/skills) — 9.5/10，难度低中，P0
+
+定位：小型、可组合、可修改的工程技能，强调需求对齐、领域建模、实现与代码审核。README 区分自动更新插件和手工更新的可编辑 Skill 文件，并描述按完整 SHA 固定版本的方式。
+
+**本周证据：**
+
+- 12/15 17:12：[实现阶段审核本 Session 所有提交](https://github.com/mattpocock/skills/commit/830563b137a12139f022e76a3cdea95617620e44)。
+- 12/17 17:19：[Wayfinder 研究任务阻塞需求澄清任务](https://github.com/mattpocock/skills/commit/58a9c78923dc201690c7e39e61d7bde3f393cb5c)。
+- 12/17 17:23：[Wayfinder 地图完成前清空未定义项](https://github.com/mattpocock/skills/commit/61703f8f71d668e40369940cc95e0d758d02e67b)。
+- 最近查询到的 Release 为 10/29 v1.3.2，归为本周提交更新。
+
+**精读入口：** [README](https://github.com/mattpocock/skills#readme)、上述三个提交。
+
+**工程判断：** 从提交标题可以提炼三个值得验证的工作流约束：研究先于澄清、未定义项需要显式处理、审核覆盖本次会话完整变更。它们适合与 Superpowers、DeepSeek Superagent 的任务边界及 11/20 SkillEvaluator 对照。具体实现语义仍需逐个阅读 diff。
+
+**实践：** 选择一个真实前端需求，记录问题清单、决策、验收测试和本次所有提交；设置未决问题门禁，验证遗漏需求能否在编码前暴露。
+
+## 四、Control Plane / Coding Agents：T3 Code
+
+### [pingdotgg/t3code](https://github.com/pingdotgg/t3code) — 9.2/10，难度中高，P1
+
+定位：本机运行 Coding Agent 的统一控制面，支持桌面、Web、手机共享线程，并提供 Git worktree、diff 审查和 PR 操作。
+
+**本周证据：**
+
+- 12/18 03:22：[nightly 20261217.6386](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17-nightly.20261217.6386)，属于预览版本。
+- 12/18 07:54：[ACP MCP stdio bridge 协议与方法头修复](https://github.com/pingdotgg/t3code/commit/588073aadb2fb90675e3dbf40f6bad688f32544c)。
+- 12/18 08:02：[移动端返回后显示尚未发送的新线程](https://github.com/pingdotgg/t3code/commit/1cca1f9136ff41461a178b72c56a1bf02f84a047)。这两条提交晚于上述 nightly，单独记录。
+
+**核心原理（文档）：** ACP provider 支持注册表或本地命令，协商 v2 preview 并回退 v1；不同 Agent 保留自身凭据和沙箱机制，控制面处理线程级审批。文件 checkpoint 恢复后，ACP 会话通过保留历史创建新 Session。
+
+**精读入口：** [ACP Providers](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-acp.md)、[远程访问](https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md)、[README](https://github.com/pingdotgg/t3code#readme)。
+
+**工程判断：** ACP 适合统一不同 Coding Agent 的接入，控制面仍需独立定义事件顺序、断线重连、审批幂等、权限与工作目录边界。关联 AG-UI 的前端事件协议、DeepSeek Superagent 的 Ticket/Assignment、MiniMax Code 的 ACP 入口。协议兼容不代表不同 Agent 的权限和恢复语义完全一致。
+
+**实践：** 用两个模拟 provider 构建 React 线程面板，支持断线重连、审批请求和重复事件去重；验证审批绑定到具体 run、工具调用及参数版本。
+
+## 五、持续学习与前期延续
+
+| 项目 | 本期定位 |
+| --- | --- |
+| [Context Mode](https://github.com/mksglu/context-mode) | 七日观察候选，上期已精读；继续 PTC / FTS5 实验 |
+| [Superpowers](https://github.com/obra/superpowers) | 12/17 日榜再次出现，持续学习 |
+| [Claude Code Best Practice](https://github.com/shanraisshan/claude-code-best-practice) | 日榜候选，后续对照工程技能组织 |
+| [MiniMax Code](https://github.com/MiniMax-AI/minimax-code) | 上期延续：Bunny、PTC、ACP |
+| [diagram-design](https://github.com/cathrynlavery/diagram-design) | 前期延续：确定性输出验证 |
+
+上述项目本期未核实窗口提交，保留为观察与实践延续。Gateway、Local Inference、Sandbox 本期不单独增加缺少证据的专题。
+
+## 六、实践：Versioned Skill Workbench
+
+建议将现有页面生成 Skill 扩展为可追踪的能力交付系统：
+
+1. Manifest：记录 Skill ID、版本、宿主、依赖、权限和文档来源。
+2. Resolver：检查依赖、认证与版本，按需加载实时文档，记录获取时间。
+3. Runner：执行任务并保存 run、工具事件、引用与输出。
+4. Validator：运行编译、测试、结构校验；审核完整变更。
+5. Review UI：展示失败原因、待决问题、证据与人工批准入口。
+
+对照实验固定模型、任务和预算，每组至少重复三次。指标包括成功率、编译通过率、引用正确率、输入 Token、耗时、人工干预次数。优先确保质量和可复现性，再比较成本。
+
+## 七、周末及下周计划
+
+| 时间 | 学习任务 | 验收 |
+| --- | --- | --- |
+| 12/19 周六上午 90 分钟 | Codex 插件 manifest 与 catalog | 一个可版本化页面生成插件 |
+| 周六下午 90 分钟 | Gemini RAG Skill 与实时文档 | 10 个测试任务与三组对照 |
+| 12/20 周日上午 90 分钟 | Matt Pocock Skills 工作流 | 需求澄清、未决项与提交审核清单 |
+| 周日下午 60 分钟 | T3 Code ACP 与审批 | 双 provider 线程状态机 |
+| 12/21–25 每天 30–45 分钟 | 整合 Workbench | 测试报告、失败样例、人工审核 PR |
+
+优先完成前三项；T3 Code 作为控制面扩展。上期实验尚未获得实际完成记录，本期安排保留其对照指标。
+
+## 八、核验范围
+
+[GitHub Trending 日榜](https://github.com/trending)可访问，[官方周榜](https://github.com/trending?since=weekly)访问失败；采用[12/17 第三方日榜与七日观察](https://trend.ondo.sh/github/2026-12-17/en.html)补充，缺少完整历史日榜。四个重点均读取 README、窗口内最近最多八条提交及最近三条 Release；另读取 Codex API catalog、Gemini RAG Skill、T3 Code ACP 文档。未遍历全部分支、逐条审阅 diff、安装运行或复现性能。评分与实践方案为工程判断。截止点之后的变化留待下期。
