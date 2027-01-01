@@ -1,0 +1,155 @@
+---
+title: "Agent Engineering 学习周报 #15：持久化工作流、上下文恢复与文档证据"
+description: "2026-12-25 至 2027-01-01：研究 Hatchet、DeerFlow、MinerU 与 Agent Sprite Forge 的实际更新，设计可恢复、可验证的 Agent 工作流。"
+date: "2027-01-01"
+category: "AI Engineering"
+tags:
+  - AI Agent
+  - GitHub Trending
+  - Runtime
+  - Harness
+  - Context Engineering
+  - Skills
+  - Evaluation
+  - Weekly Review
+draft: false
+---
+
+> 统计周期：2026-12-25 至 2027-01-01，Asia/Shanghai。实际取证窗口 12/25 08:17 至 01/01 08:36，承接上期截止点。提交采用 committer 时间，Release 采用 published_at，以下日期均为北京时间。评分是学习价值判断。
+
+## 本周主线：从可信执行到可靠交付
+
+上期研究 Skill 供应链、OS Sandbox 和语言沙箱。本期进一步研究任务中断后的恢复、上下文压缩中的执行事实保留，以及文档解析的证据质量。跨年适合收敛前几期的学习成果，形成一条可以反复测试的工作流。
+
+[GitHub 日榜](https://github.com/trending)本次可访问，Hatchet、DeerFlow、MinerU、Agent Sprite Forge 均出现。[官方周榜](https://github.com/trending?since=weekly)访问失败；[第三方 AI 增量追踪](https://lukexluo.github.io/github-trending-ai/github-trending-ai.html)与[月榜及周趋势](https://trend.ondo.sh/github/r/en.html)用于补充候选发现，统计口径不同。缺少完整历史日榜，不能据此推断整周排名。以下四项均按已有项目的重要更新处理。
+
+## 一、Runtime / Durable Workflow：Hatchet
+
+### [hatchet-dev/hatchet](https://github.com/hatchet-dev/hatchet) — 9.5/10，难度中高，P0
+
+定位：面向后台任务、Agent 与持久化工作流的编排引擎，支持 TypeScript、Python、Go、Ruby。README 说明其任务运行和可观测性以 Postgres 作为持久化基础，提供队列、重试、监控、事件触发与定时任务。
+
+**本周更新（已核实提交）：**
+
+- 01/01：[修复超时与重新分派时的死锁](https://github.com/hatchet-dev/hatchet/commit/6274e57711b1dccc436f203af072c6d042b5ecf1)。
+- 01/01：[内部事件触发 outbound webhook](https://github.com/hatchet-dev/hatchet/commit/5ae6e354fb1d868153d26806f4fa81830e7905e0)，并更新 [SDK 与文档](https://github.com/hatchet-dev/hatchet/commit/ee4865dd43124c43e3cc95676cb0be9901b3dc78)。
+- 01/01：[rb/0.16.0 Release](https://github.com/hatchet-dev/hatchet/releases/tag/rb/0.16.0)。这是带 rb 前缀的版本标签，不能直接当作整个引擎的版本号。
+
+**核心原理：** 持久化任务记录与 Worker 执行分离；任务可以通过事件启动、等待事件或在失败后重试。应用需要明确副作用的幂等语义，特别是 PR 创建、通知和外部写操作。引擎的重试能力本身不能保证业务副作用恰好一次。
+
+**精读入口：** [任务](https://docs.hatchet.run/v1/tasks)、[重试策略](https://docs.hatchet.run/v1/retry-policies)、[事件等待](https://docs.hatchet.run/v1/durable-event-waits)、[自托管](https://docs.hatchet.run/self-hosting)。
+
+**工程价值：** 与 [DeepSeek Superagent](https://github.com/deepseek-ai/dsh-superagent-prototype) 的 Ticket/Assignment、[Noop](https://github.com/huacnlee/noop) 的长期任务思路对照。业务层保留 Mandate、Ticket、人工审批与交付规则；基础设施层承担调度、重试与运行记录。
+
+实践：使用虚构 Issue 构造任务，执行到外部写入前后分别模拟 Worker 中断；使用唯一业务键检查重复交付，记录恢复时间、重试次数和失败原因。
+
+## 二、Harness / Context / Sandbox：DeerFlow
+
+### [bytedance/deer-flow](https://github.com/bytedance/deer-flow) — 9.6/10，难度中高，P0
+
+定位：从深度研究演进为长周期 SuperAgent Harness，结合沙箱、记忆、工具、Skills、子 Agent 与消息网关。README 提供 Docker 和本地开发路径，并链接独立的安全部署指南。
+
+**本周更新：**
+
+- 12/31：[扩展安装到持久化 overlay 目录](https://github.com/bytedance/deer-flow/commit/a8c9ba4c803170b35331bdf3c3ba7aa446387a3d)。
+- 12/31：[沙箱 provider 消费者解耦与核心边界保护](https://github.com/bytedance/deer-flow/commit/0bed5c23514b10f200db36fd8fc5b15b9f51a842)。
+- 12/31：[压缩输入保留工具执行状态](https://github.com/bytedance/deer-flow/commit/4012a66bc50de02f2d7ee2de138e181044623387)。
+- 12/31：[跨 OpenAI 兼容响应及流式回放保留 Gemini tool-call thought signatures](https://github.com/bytedance/deer-flow/commit/86099b02c72fcde62b9181826e1e29a53d681fe7)。
+- 12/31：[隔离 middleware 支持宿主管理的模型调用前提前终止](https://github.com/bytedance/deer-flow/commit/ef5af203ad024435dc9c93f85f310abac423a777)。
+
+最近正式 Release 查询返回 11/04 的 [v2.2.0](https://github.com/bytedance/deer-flow/releases/tag/v2.2.0)，上述更新属于默认分支提交，未确认进入正式版本。
+
+**核心原理与学习判断：** 长任务需要将模型上下文与执行事实分别保存。压缩时尤其应保留工具调用 ID、执行状态、结果引用及未完成动作。Provider 适配也需要保留模型特有的协议字段，避免流式回放或模型网关转换破坏后续请求。上述提交标题支持这些研究方向；具体实现细节需要逐个 diff 验证。
+
+**精读入口：** [配置](https://github.com/bytedance/deer-flow/blob/main/docs/guide/configuration.md)、[部署](https://github.com/bytedance/deer-flow/blob/main/docs/guide/deployment.md)、[安全](https://github.com/bytedance/deer-flow/blob/main/docs/guide/security.md)，以及上述提交。
+
+**关联：** 12/11 MiniMax Code 的上下文压缩与 PTC、Context Mode 的外置索引；12/25 Sandbox Runtime 与 Monty 的执行边界。
+
+实践：为 TypeScript Agent 定义 ToolExecutionRecord，保存 pending/running/succeeded/failed/unknown 状态及结果引用。压缩对话后恢复未完成任务，遇到 unknown 的外部写操作先查询远端状态，再决定重试。
+
+## 三、Context Engineering / Provenance：MinerU
+
+### [opendatalab/MinerU](https://github.com/opendatalab/MinerU) — 9.2/10，难度中，P0
+
+定位：复杂文档解析，将 PDF、Office 等输入转换为 Markdown 或结构化 JSON，提取文本、表格、公式和图片。README 明确建议按页或块引用原文。
+
+**本周更新：**
+
+- 12/26：[4.5.5](https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.5-released)。
+- 12/27：[4.5.6](https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.6-released)。
+- 12/30：[4.5.7](https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.7-released) 与 [4.5.8](https://github.com/opendatalab/MinerU/releases/tag/mineru-4.5.8-released)。
+- 12/30：[修复跨块 OCR 重复与原生表格探测](https://github.com/opendatalab/MinerU/commit/9fb30a2bb70f7305d0d4461dc5620347f1140c80)。
+- 12/30：[修复拆分表格、OCR 重叠裁切与弱 OCR 块恢复](https://github.com/opendatalab/MinerU/commit/5025ccc9075b6e589789b36c9ff0a7e8658e772b)。
+
+**核心原理：** 将文档布局与内容提取成适合模型消费的结构。复杂表格、跨页内容、扫描件和旋转页是重要的解析质量问题。结构化结果仍需对照原文，避免错误数字进入 RAG 或研究报告。
+
+**精读入口：** [官方文档](https://opendatalab.github.io/MinerU/)、[中文 README](https://github.com/opendatalab/MinerU/blob/master/README_zh-CN.md)、上述修复提交。
+
+**工程价值：** 延续 Firecrawl 的数据采集、Gemini RAG Skill 的知识接入与 last30days 的证据追踪。建议把原文页码、块 ID、解析器版本和内容摘要保存在索引元数据中；解析质量和检索质量分别评估。
+
+实践：准备三份公开或自制 PDF，覆盖跨页表格、扫描件、双栏布局。人工标注十条事实，比较解析前后数字准确率、表格完整率、页码引用准确率。
+
+## 四、Skills / Design Engineering：Agent Sprite Forge
+
+### [0x0funky/agent-sprite-forge](https://github.com/0x0funky/agent-sprite-forge) — 8.7/10，难度中，P1
+
+定位：面向 Coding Agent 的 2D 游戏美术技能，涵盖角色、动作、地图与浏览器游戏素材。README 展示不同风格的案例，支持 Claude Code、Codex 等宿主；展示效果属于项目方示例。
+
+**本周更新：**
+
+- 01/01：[v1.2.2 Release](https://github.com/0x0funky/agent-sprite-forge/releases/tag/v1.2.2)。
+- 01/01：[Codex 插件安装](https://github.com/0x0funky/agent-sprite-forge/commit/9ff0c59da2c7bb33029b7b3fb0b1d78d8a36817c)。
+- 01/01：[导出时保留每个对象的独立图层](https://github.com/0x0funky/agent-sprite-forge/commit/a32c5e6a9814191663c94e9267802f908d6910a7)。
+- 01/01：[PNG atlas 与编码视频检查文档](https://github.com/0x0funky/agent-sprite-forge/commit/9acb844a8587000b928520a30bf131ce4e0ee862)。
+
+**学习判断：** 创意 Skill 的价值可以通过可编辑中间产物、明确导出格式、宿主适配和确定性验证来衡量。独立图层尤其适合后续局部修改。延续 diagram-design、DemoLab 的设计规范与产物检查研究。
+
+**精读入口：** [README](https://github.com/0x0funky/agent-sprite-forge#readme)、[变更日志](https://github.com/0x0funky/agent-sprite-forge/blob/main/CHANGELOG.md)。
+
+实践：将这一思路迁移到页面生成 Skill，要求输出可编辑组件、设计 token、资源清单与截图验收结果。安装第三方插件前继续执行上期来源及权限审核。
+
+## 五、持续学习与前期延续
+
+| 项目 | 本期定位 |
+| --- | --- |
+| [Matt Pocock Skills](https://github.com/mattpocock/skills) | 日榜再次出现，延续需求澄清与验收 |
+| [Firecrawl](https://github.com/firecrawl/firecrawl) | 日榜再次出现，延续 Context 数据采集 |
+| [Orca](https://github.com/stablyai/orca) | 第三方趋势候选，延续多 Agent 控制面 |
+| [T3 Code](https://github.com/pingdotgg/t3code) | 第三方趋势候选，延续 ACP |
+| [MiniMax Code](https://github.com/MiniMax-AI/minimax-code) | 前期 PTC 与 Bunny |
+| [Monty](https://github.com/pydantic/monty) | 上期语言沙箱 |
+| [Sandbox Runtime](https://github.com/anthropics/sandbox-runtime) | 上期 OS 隔离 |
+
+这些项目未核实本窗口内提交，保留观察，不列为本周新增。Gateway、Local Inference 本期暂不扩充专题。
+
+## 六、跨年实践：Recoverable Agent Workbench
+
+将此前的 Trusted Skill Workbench 延伸为可恢复的文档研究任务：
+
+```text
+Trigger → Ticket + Mandate
+        → Durable Workflow / Worker
+        → Document Parser → Evidence Store
+        → Agent Harness / Tool Execution Records
+        → Validation → Human Review → Delivery
+```
+
+业务任务状态、执行尝试、模型上下文、证据存储与外部副作用分别建模。每次执行记录任务 ID、尝试 ID、授权版本、工具调用 ID、证据引用、结果状态与幂等键。对外部写操作设置人工审批和远端状态查询。采用本地虚构数据，不使用真实密钥测试。
+
+验收：重复事件只创建一个业务任务；Worker 中断后可恢复；压缩后保留工具状态；未知外部写入先核查；引用可回到原文；解析失败显式标记；超范围操作拒绝；人工审核后交付。记录成功率、恢复耗时、重复副作用数、引用准确率和人工干预次数。
+
+## 七、周末与下周安排
+
+| 时间 | 学习任务 | 产出 |
+| --- | --- | --- |
+| 01/02 周六上午 90 分钟 | Hatchet 任务、重试与事件等待 | TypeScript 持久化任务 Demo |
+| 周六下午 90 分钟 | DeerFlow 压缩与工具状态提交 | ToolExecutionRecord、恢复测试 |
+| 01/03 周日上午 90 分钟 | MinerU 文档解析 | 三份 PDF、十条证据评估 |
+| 周日下午 60 分钟 | Sprite Forge 导出与验证 | 页面生成 Skill 产物契约 |
+| 01/04–01/08 每天 30–45 分钟 | Recoverable Agent Workbench | 八类验收测试、审计记录、人工审核 PR |
+
+优先 Hatchet 与 DeerFlow；时间有限时先完成任务中断与工具状态恢复两个实验。上期实践完成情况未知，保留上期安全测试要求。
+
+## 八、核验范围
+
+已读取博客 README、内容规范、最新一期 Draft 周报和开放 PR；四个重点仓库 README（部分为节选）、窗口内最近最多十条提交、最近最多四条 Release。官方日榜可访问，周榜失败，第三方趋势仅供候选发现。没有逐条审阅 diff、安装测试、独立安全审计或性能复现。评分、组合架构与学习计划属于工程判断。截止点之后的更新留待下期。
